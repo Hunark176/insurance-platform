@@ -2,9 +2,15 @@ package de.hunar.insurance.shared.security;
 
 import de.hunar.insurance.billing.application.BillingService;
 import de.hunar.insurance.billing.controller.BillingController;
+import de.hunar.insurance.claim.application.ClaimDetails;
 import de.hunar.insurance.claim.application.ClaimService;
 import de.hunar.insurance.claim.controller.ClaimController;
+import de.hunar.insurance.claim.domain.Claim;
 import de.hunar.insurance.claim.domain.ClaimStatus;
+import de.hunar.insurance.claim.domain.ClaimType;
+import de.hunar.insurance.claim.mapper.ClaimMapper;
+import de.hunar.insurance.policy.PolicySnapshot;
+import de.hunar.insurance.shared.domain.Money;
 import de.hunar.insurance.shared.web.GlobalExceptionHandler;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,11 +20,13 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -33,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Verifies the role model with the configured demo accounts and real HTTP Basic credentials.
  */
 @WebMvcTest({ClaimController.class, BillingController.class, AuthController.class})
-@Import({SecurityConfig.class, GlobalExceptionHandler.class})
+@Import({SecurityConfig.class, GlobalExceptionHandler.class, ClaimMapper.class})
 class ApiAuthorizationTest {
     @Autowired
     private MockMvc mockMvc;
@@ -93,11 +101,13 @@ class ApiAuthorizationTest {
 
     @Test
     void clerkMayChangeClaimStatus() throws Exception {
+        when(claimService.changeStatus(1L, ClaimStatus.IN_REVIEW)).thenReturn(claimDetails());
+
         mockMvc.perform(patch("/api/claims/1/status").param("newStatus", "IN_REVIEW")
                         .with(httpBasic("clerk", "clerk")))
                 .andExpect(status().isOk());
 
-        verify(claimService).updateClaimResponse(1L, ClaimStatus.IN_REVIEW);
+        verify(claimService).changeStatus(1L, ClaimStatus.IN_REVIEW);
     }
 
     @Test
@@ -106,12 +116,21 @@ class ApiAuthorizationTest {
                 {"policyId": 1, "occurredOn": "%s", "customerNumber": "K-1",
                  "claimType": "AUTO", "amount": 100.00}
                 """.formatted(LocalDate.now().minusDays(1));
+        when(claimService.createClaim(any())).thenReturn(claimDetails());
 
         mockMvc.perform(post("/api/claims").contentType(MediaType.APPLICATION_JSON).content(body)
                         .with(httpBasic("customer", "customer")))
                 .andExpect(status().isCreated());
 
-        verify(claimService).createClaimResponse(any());
+        verify(claimService).createClaim(any());
+    }
+
+    private static ClaimDetails claimDetails() {
+        LocalDate lossDate = LocalDate.now().minusDays(1);
+        Claim claim = Claim.create(1L, lossDate, ClaimType.AUTO, null, new BigDecimal("100.00"));
+        PolicySnapshot policy = new PolicySnapshot(1L, 2L, "K-1", "Test Customer", 3L,
+                lossDate.minusMonths(1), lossDate.plusMonths(1), Money.eur(new BigDecimal("1000.00")), null);
+        return new ClaimDetails(claim, policy);
     }
 
     @Test

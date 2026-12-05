@@ -159,6 +159,13 @@ welche austauschbare Grenze tatsächlich gebraucht wird.
   sowie Migrationsweg beschreiben und klären, ob ADR 0003 geändert werden
   müsste. Vor der Prüfung wird er nicht implementiert.
 
+### Schichten innerhalb eines Moduls
+
+Nach [ADR 0007](../adr/0007-schichten-und-ddd-schrittweise.md) kennen umgestellte
+Module in `application` keine DTOs, Mapper oder Controller. Der Controller
+übersetzt zwischen HTTP-Format und Anwendungsfall. Umgestellt ist `claim`;
+`ArchitectureTest` prüft die Regel.
+
 ## 5. Events und Transaktionen
 
 - Eine synchrone öffentliche Modul-API verwenden, wenn der Aufrufer für den

@@ -23,6 +23,7 @@
 
 	<properties>
 		<java.version>21</java.version>
+		<archunit.version>1.4.1</archunit.version>
 		<spring-modulith.version>1.4.4</spring-modulith.version>
 		<!-- 1.21.4+ negotiates the Docker API version; 1.20.x is rejected by
 		     current Docker Engines ("client version 1.32 is too old"). -->
@@ -148,6 +149,14 @@
 		<dependency>
 			<groupId>org.springframework.security</groupId>
 			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Layer rules inside the modules (ADR 0007); same version as used by Spring Modulith. -->
+		<dependency>
+			<groupId>com.tngtech.archunit</groupId>
+			<artifactId>archunit-junit5</artifactId>
+			<version>${archunit.version}</version>
 			<scope>test</scope>
 		</dependency>
 

@@ -1,11 +1,13 @@
 package de.hunar.insurance.claim.controller;
 
-import de.hunar.insurance.claim.dto.ClaimPageResponse;
 import de.hunar.insurance.claim.application.ClaimService;
+import de.hunar.insurance.claim.mapper.ClaimMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -22,7 +24,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 @WebMvcTest(ClaimController.class)
-@Import(de.hunar.insurance.shared.security.SecurityConfig.class)
+@Import({de.hunar.insurance.shared.security.SecurityConfig.class, ClaimMapper.class})
 class ClaimControllerSecurityTest {
     @Autowired
     private MockMvc mockMvc;
@@ -31,8 +33,8 @@ class ClaimControllerSecurityTest {
 
     @Test
     void anonymousRequestsMayReadClaims() throws Exception {
-        when(claimService.getClaimResponses(any(Pageable.class), isNull()))
-                .thenReturn(new ClaimPageResponse(List.of(), 0, 20, 0, 0, true, true));
+        when(claimService.getClaims(any(Pageable.class), isNull()))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         mockMvc.perform(get("/api/claims"))
                 .andExpect(status().isOk())
@@ -51,8 +53,8 @@ class ClaimControllerSecurityTest {
     @Test
     @WithMockUser(username = "clerk", roles = "CLERK")
     void authenticatedClerkMayReadClaims() throws Exception {
-        when(claimService.getClaimResponses(any(Pageable.class), isNull()))
-                .thenReturn(new ClaimPageResponse(List.of(), 0, 20, 0, 0, true, true));
+        when(claimService.getClaims(any(Pageable.class), isNull()))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         mockMvc.perform(get("/api/claims"))
                 .andExpect(status().isOk())
@@ -66,15 +68,15 @@ class ClaimControllerSecurityTest {
     @Test
     @WithMockUser(username = "clerk", roles = "CLERK")
     void policyFilterAndPageParametersAreForwarded() throws Exception {
-        when(claimService.getClaimResponses(any(Pageable.class), eq(12345L)))
-                .thenReturn(new ClaimPageResponse(List.of(), 1, 5, 0, 0, false, true));
+        when(claimService.getClaims(any(Pageable.class), eq(12345L)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(1, 5), 0));
 
         mockMvc.perform(get("/api/claims").param("page", "1").param("size", "5").param("policyId", "12345"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.size").value(5));
 
-        verify(claimService).getClaimResponses(argThat(pageable ->
+        verify(claimService).getClaims(argThat(pageable ->
                 pageable.getPageNumber() == 1
                         && pageable.getPageSize() == 5
                         && pageable.getSort().getOrderFor("createdAt").isDescending()

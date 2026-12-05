@@ -276,9 +276,7 @@
           "required" : true,
           "schema" : {
             "type" : "string",
-            "description" : "Status eines Claims",
-            "enum" : [ "RECEIVED", "IN_REVIEW", "APPROVED", "REJECTED" ],
-            "example" : "RECEIVED"
+            "enum" : [ "RECEIVED", "IN_REVIEW", "APPROVED", "REJECTED" ]
           }
         } ],
         "responses" : {

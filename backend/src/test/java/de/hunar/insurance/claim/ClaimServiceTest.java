@@ -1,16 +1,14 @@
 package de.hunar.insurance.claim;
 
-import de.hunar.insurance.claim.dto.ClaimResponse;
-import de.hunar.insurance.claim.dto.ClaimPageResponse;
-import de.hunar.insurance.claim.dto.CreateClaimRequest;
+import de.hunar.insurance.claim.application.ClaimDetails;
 import de.hunar.insurance.claim.application.ClaimService;
+import de.hunar.insurance.claim.application.CreateClaimCommand;
 import de.hunar.insurance.audit.AuditTrailApi;
 import de.hunar.insurance.claim.domain.Claim;
 import de.hunar.insurance.claim.domain.ClaimRepository;
 import de.hunar.insurance.claim.domain.ClaimStatus;
 import de.hunar.insurance.claim.domain.ClaimType;
 import de.hunar.insurance.claim.events.ClaimApprovedEvent;
-import de.hunar.insurance.claim.mapper.ClaimMapper;
 import de.hunar.insurance.policy.PolicyApi;
 import de.hunar.insurance.policy.PolicySnapshot;
 import de.hunar.insurance.policy.PolicyYear;
@@ -28,6 +26,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -55,8 +54,6 @@ class ClaimServiceTest {
     @Mock
     private PolicyApi policyApi;
     @Mock
-    private ClaimMapper claimMapper;
-    @Mock
     private AuditTrailApi auditTrail;
     @Mock
     private CustomerAccessPolicy customerAccess;
@@ -70,7 +67,7 @@ class ClaimServiceTest {
 
     @BeforeEach
     void setUp() {
-        claimService = new ClaimService(claimRepository, eventPublisher, policyApi, claimMapper, clock, auditTrail,
+        claimService = new ClaimService(claimRepository, eventPublisher, policyApi, clock, auditTrail,
                 customerAccess);
         // Default: the caller may act for the customer; denial is covered by a dedicated test.
         lenient().when(customerAccess.canActFor(any())).thenReturn(true);
@@ -78,11 +75,11 @@ class ClaimServiceTest {
 
     @Test
     void createClaimRejectsCustomerActingForAnotherCustomer() {
-        CreateClaimRequest request = validRequest();
+        CreateClaimCommand command = validCommand();
         when(policyApi.getSnapshot(policy.id())).thenReturn(policy);
         when(customerAccess.canActFor(policy.customerNumber())).thenReturn(false);
 
-        assertThatThrownBy(() -> claimService.createClaimResponse(request))
+        assertThatThrownBy(() -> claimService.createClaim(command))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessageContaining("own policies");
         verify(policyApi, never()).isCoveredOn(any(), any());
@@ -91,50 +88,43 @@ class ClaimServiceTest {
 
     @Test
     void createClaimSetsReceivedAndRequiresMatchingActivePolicy() {
-        CreateClaimRequest request = validRequest();
-        Claim claim = Claim.create(policy.id(), lossDate, request.claimType(),
-                request.description(), request.amount());
-        ReflectionTestUtils.setField(claim, "id", 1L);
+        CreateClaimCommand command = validCommand();
         when(policyApi.getSnapshot(policy.id())).thenReturn(policy);
         when(policyApi.isCoveredOn(policy.id(), lossDate)).thenReturn(true);
-        when(claimMapper.toEntity(request)).thenReturn(claim);
-        when(claimRepository.save(claim)).thenReturn(claim);
-        when(claimMapper.toResponse(claim, policy)).thenReturn(
-                new ClaimResponse(1L, policy.id(), policy.customerNumber(), policy.customerName(),
-                        "AUTO", request.description(),
-                        request.amount(), ClaimStatus.RECEIVED, null, lossDate));
+        when(claimRepository.save(any(Claim.class))).thenAnswer(invocation -> {
+            Claim claim = invocation.getArgument(0);
+            ReflectionTestUtils.setField(claim, "id", 1L);
+            return claim;
+        });
 
-        ClaimResponse response = claimService.createClaimResponse(request);
+        ClaimDetails result = claimService.createClaim(command);
 
         ArgumentCaptor<Claim> savedClaim = ArgumentCaptor.forClass(Claim.class);
         verify(claimRepository).save(savedClaim.capture());
         assertThat(savedClaim.getValue().getPolicyId()).isEqualTo(policy.id());
         assertThat(savedClaim.getValue().getOccurredOn()).isEqualTo(lossDate);
         assertThat(savedClaim.getValue().getStatus()).isEqualTo(ClaimStatus.RECEIVED);
-        assertThat(response.status()).isEqualTo(ClaimStatus.RECEIVED);
+        assertThat(result.claim()).isSameAs(savedClaim.getValue());
+        assertThat(result.policy()).isEqualTo(policy);
     }
 
     @Test
-    void getClaimResponsesFiltersAndMapsOnlyTheRequestedPage() {
+    void getClaimsFiltersAndCombinesOnlyTheRequestedPageWithPolicies() {
         Pageable pageable = PageRequest.of(1, 2, Sort.by("createdAt").descending());
         Claim claim = reviewClaim(new BigDecimal("250.00"));
         when(claimRepository.findByPolicyId(policy.id(), pageable))
                 .thenReturn(new PageImpl<>(List.of(claim), pageable, 5));
         when(policyApi.getSnapshots(List.of(policy.id()))).thenReturn(List.of(policy));
-        ClaimResponse response = new ClaimResponse(7L, policy.id(), policy.customerNumber(), policy.customerName(),
-                "AUTO", "Loss",
-                claim.getAmount(), ClaimStatus.IN_REVIEW, null, lossDate);
-        when(claimMapper.toResponse(claim, policy)).thenReturn(response);
 
-        ClaimPageResponse result = claimService.getClaimResponses(pageable, policy.id());
+        Page<ClaimDetails> result = claimService.getClaims(pageable, policy.id());
 
-        assertThat(result.content()).containsExactly(response);
-        assertThat(result.page()).isEqualTo(1);
-        assertThat(result.size()).isEqualTo(2);
-        assertThat(result.totalElements()).isEqualTo(5);
-        assertThat(result.totalPages()).isEqualTo(3);
-        assertThat(result.first()).isFalse();
-        assertThat(result.last()).isFalse();
+        assertThat(result.getContent()).containsExactly(new ClaimDetails(claim, policy));
+        assertThat(result.getNumber()).isEqualTo(1);
+        assertThat(result.getSize()).isEqualTo(2);
+        assertThat(result.getTotalElements()).isEqualTo(5);
+        assertThat(result.getTotalPages()).isEqualTo(3);
+        assertThat(result.isFirst()).isFalse();
+        assertThat(result.isLast()).isFalse();
         verify(claimRepository).findByPolicyId(policy.id(), pageable);
         verify(claimRepository, never()).findAll(any(Pageable.class));
         verify(policyApi).getSnapshots(List.of(policy.id()));
@@ -142,11 +132,11 @@ class ClaimServiceTest {
 
     @Test
     void createClaimRejectsCustomerThatDoesNotOwnPolicy() {
-        CreateClaimRequest request = new CreateClaimRequest(policy.id(), lossDate, "OTHER-CUSTOMER",
+        CreateClaimCommand command = new CreateClaimCommand(policy.id(), lossDate, "OTHER-CUSTOMER",
                 ClaimType.AUTO, "Loss", new BigDecimal("100.00"));
         when(policyApi.getSnapshot(policy.id())).thenReturn(policy);
 
-        assertThatThrownBy(() -> claimService.createClaimResponse(request))
+        assertThatThrownBy(() -> claimService.createClaim(command))
                 .isInstanceOf(DomainException.class)
                 .hasMessageContaining("Customer does not match");
         verify(policyApi, never()).isCoveredOn(any(), any());
@@ -155,11 +145,11 @@ class ClaimServiceTest {
 
     @Test
     void createClaimRejectsLossOutsidePolicyCoveragePeriod() {
-        CreateClaimRequest request = validRequest();
+        CreateClaimCommand command = validCommand();
         when(policyApi.getSnapshot(policy.id())).thenReturn(policy);
         when(policyApi.isCoveredOn(policy.id(), lossDate)).thenReturn(false);
 
-        assertThatThrownBy(() -> claimService.createClaimResponse(request))
+        assertThatThrownBy(() -> claimService.createClaim(command))
                 .isInstanceOf(DomainException.class)
                 .hasMessageContaining("did not provide coverage");
         verifyNoInteractions(claimRepository);
@@ -167,10 +157,10 @@ class ClaimServiceTest {
 
     @Test
     void createClaimRejectsFutureLossDateUsingInjectedClock() {
-        CreateClaimRequest request = new CreateClaimRequest(policy.id(), lossDate.plusDays(10),
+        CreateClaimCommand command = new CreateClaimCommand(policy.id(), lossDate.plusDays(10),
                 policy.customerNumber(), ClaimType.AUTO, "Future loss", new BigDecimal("100.00"));
 
-        assertThatThrownBy(() -> claimService.createClaimResponse(request))
+        assertThatThrownBy(() -> claimService.createClaim(command))
                 .isInstanceOf(DomainException.class)
                 .hasMessageContaining("today or in the past");
         verifyNoInteractions(policyApi, claimRepository);
@@ -288,8 +278,8 @@ class ClaimServiceTest {
                 Money.eur(new BigDecimal(limit)));
     }
 
-    private CreateClaimRequest validRequest() {
-        return new CreateClaimRequest(policy.id(), lossDate, policy.customerNumber(), ClaimType.AUTO,
+    private CreateClaimCommand validCommand() {
+        return new CreateClaimCommand(policy.id(), lossDate, policy.customerNumber(), ClaimType.AUTO,
                 "Parking damage", new BigDecimal("100.00"));
     }
 

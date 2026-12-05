@@ -1,10 +1,10 @@
 package de.hunar.insurance.claim;
 
 import de.hunar.insurance.claim.application.ClaimService;
+import de.hunar.insurance.claim.application.CreateClaimCommand;
 import de.hunar.insurance.claim.domain.ClaimRepository;
 import de.hunar.insurance.claim.domain.ClaimStatus;
 import de.hunar.insurance.claim.domain.ClaimType;
-import de.hunar.insurance.claim.dto.CreateClaimRequest;
 import de.hunar.insurance.policy.domain.Policy;
 import de.hunar.insurance.policy.domain.PolicyRepository;
 import de.hunar.insurance.shared.domain.DomainException;
@@ -136,8 +136,8 @@ class AnnualAggregateIntegrationTest {
     }
 
     private Long claimInReview(TestPolicy policy, String amount, LocalDate lossDate) {
-        Long id = claimService.createClaimResponse(new CreateClaimRequest(policy.id(), lossDate,
-                policy.customerNumber(), ClaimType.LIABILITY, "Haftpflichtschaden", new BigDecimal(amount))).id();
+        Long id = claimService.createClaim(new CreateClaimCommand(policy.id(), lossDate,
+                policy.customerNumber(), ClaimType.LIABILITY, "Haftpflichtschaden", new BigDecimal(amount))).claim().getId();
         claimService.updateClaim(id, ClaimStatus.IN_REVIEW);
         return id;
     }

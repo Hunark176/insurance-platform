@@ -4,11 +4,7 @@ import de.hunar.insurance.claim.domain.Claim;
 import de.hunar.insurance.audit.AuditTrailApi;
 import de.hunar.insurance.claim.domain.ClaimRepository;
 import de.hunar.insurance.claim.domain.ClaimStatus;
-import de.hunar.insurance.claim.dto.ClaimPageResponse;
-import de.hunar.insurance.claim.dto.ClaimResponse;
-import de.hunar.insurance.claim.dto.CreateClaimRequest;
 import de.hunar.insurance.claim.events.ClaimApprovedEvent;
-import de.hunar.insurance.claim.mapper.ClaimMapper;
 import de.hunar.insurance.policy.PolicyApi;
 import de.hunar.insurance.policy.PolicySnapshot;
 import de.hunar.insurance.policy.PolicyYear;
@@ -26,7 +22,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -48,33 +43,28 @@ public class ClaimService {
     private final ClaimRepository claimRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final PolicyApi policyApi;
-    private final ClaimMapper claimMapper;
     private final Clock clock;
     private final AuditTrailApi auditTrail;
     private final CustomerAccessPolicy customerAccess;
 
     /**
-     * Returns a page of claims enriched with the corresponding policy snapshots.
+     * Returns a page of claims together with the corresponding policy snapshots.
      *
      * @param pageable requested page and sort order
      * @param policyId optional policy filter; {@code null} returns claims for all policies
-     * @return the requested page with paging metadata
+     * @return the requested page
      * @throws ResourceNotFoundException if a claim refers to a policy that cannot be resolved
      */
     @Transactional(readOnly = true)
-    public ClaimPageResponse getClaimResponses(Pageable pageable, Long policyId) {
-        Page<Claim> claimPage = policyId == null
+    public Page<ClaimDetails> getClaims(Pageable pageable, Long policyId) {
+        Page<Claim> claims = policyId == null
                 ? claimRepository.findAll(pageable)
                 : claimRepository.findByPolicyId(policyId, pageable);
-        List<Claim> claims = claimPage.getContent();
+        // One batch call for all policies of the page instead of one call per claim.
         Map<Long, PolicySnapshot> policies = policyApi.getSnapshots(
                         claims.stream().map(Claim::getPolicyId).distinct().toList())
                 .stream().collect(Collectors.toMap(PolicySnapshot::id, Function.identity()));
-        List<ClaimResponse> content = claims.stream()
-                .map(claim -> claimMapper.toResponse(claim, requirePolicy(policies, claim.getPolicyId())))
-                .toList();
-        return new ClaimPageResponse(content, claimPage.getNumber(), claimPage.getSize(),
-                claimPage.getTotalElements(), claimPage.getTotalPages(), claimPage.isFirst(), claimPage.isLast());
+        return claims.map(claim -> new ClaimDetails(claim, requirePolicy(policies, claim.getPolicyId())));
     }
 
     /**
@@ -91,55 +81,55 @@ public class ClaimService {
     }
 
     /**
-     * Loads a claim and maps it to the API response using its policy snapshot.
+     * Loads a claim together with its policy.
      *
      * @param id claim identifier
-     * @return the claim response
+     * @return the claim and its policy
      * @throws ResourceNotFoundException if the claim or its policy cannot be found
      */
     @Transactional(readOnly = true)
-    public ClaimResponse getClaimResponse(Long id) {
-        Claim claim = getClaimById(id);
-        return claimMapper.toResponse(claim, policyApi.getSnapshot(claim.getPolicyId()));
+    public ClaimDetails getClaimDetails(Long id) {
+        return withPolicy(getClaimById(id));
     }
 
     /**
      * Validates coverage and customer ownership before creating and auditing a claim.
      *
-     * @param request validated claim input
-     * @return response containing the newly persisted claim
-     * @throws DomainException if the request violates claim or policy business rules
+     * @param command claim input
+     * @return the newly persisted claim and its policy
+     * @throws DomainException if the input violates claim or policy business rules
      * @throws ResourceNotFoundException if the referenced policy cannot be found
      * @throws AccessDeniedException if a customer reports a claim for another customer's policy
      */
-    public ClaimResponse createClaimResponse(CreateClaimRequest request) {
-        if (request == null || request.policyId() == null) {
+    public ClaimDetails createClaim(CreateClaimCommand command) {
+        if (command == null || command.policyId() == null) {
             throw new DomainException("Policy is required to report a claim");
         }
-        if (request.occurredOn() == null || request.occurredOn().isAfter(LocalDate.now(clock))) {
+        if (command.occurredOn() == null || command.occurredOn().isAfter(LocalDate.now(clock))) {
             throw new DomainException("Loss date must be today or in the past");
         }
-        if (request.amount() == null || request.amount().signum() <= 0) {
+        if (command.amount() == null || command.amount().signum() <= 0) {
             throw new DomainException("Claim amount must be greater than zero");
         }
-        PolicySnapshot policy = policyApi.getSnapshot(request.policyId());
+        PolicySnapshot policy = policyApi.getSnapshot(command.policyId());
         // Object-level authorization: a customer may only report claims for their own policies.
         if (!customerAccess.canActFor(policy.customerNumber())) {
             throw new AccessDeniedException("Customers may only report claims for their own policies");
         }
-        if (!policy.customerNumber().equals(request.customerNumber())) {
+        if (!policy.customerNumber().equals(command.customerNumber())) {
             throw new DomainException("Customer does not match the supplied policy");
         }
-        if (!policyApi.isCoveredOn(request.policyId(), request.occurredOn())) {
+        if (!policyApi.isCoveredOn(command.policyId(), command.occurredOn())) {
             throw new DomainException("Policy did not provide coverage on the date of loss");
         }
-        Claim claim = claimMapper.toEntity(request);
+        Claim claim = Claim.create(command.policyId(), command.occurredOn(), command.claimType(),
+                command.description(), command.amount());
         Claim saved = claimRepository.save(claim);
         auditTrail.record("CREATED", "CLAIM", saved.getId().toString(), "status=RECEIVED",
                 auditTrail.captureContext());
         log.info("Claim created: claimId={} policyId={} status={}",
                 saved.getId(), saved.getPolicyId(), saved.getStatus());
-        return claimMapper.toResponse(saved, policy);
+        return new ClaimDetails(saved, policy);
     }
 
     /**
@@ -187,17 +177,16 @@ public class ClaimService {
     }
 
     /**
-     * Updates a claim status and returns the mapped API representation.
+     * Updates a claim status and returns the claim together with its policy.
      *
      * @param id claim identifier
      * @param newStatus requested status
-     * @return the updated claim response
+     * @return the updated claim and its policy
      * @throws ResourceNotFoundException if the claim or its policy cannot be found
      * @throws DomainException if a business rule rejects the update
      */
-    public ClaimResponse updateClaimResponse(Long id, ClaimStatus newStatus) {
-        Claim claim = updateClaim(id, newStatus);
-        return claimMapper.toResponse(claim, policyApi.getSnapshot(claim.getPolicyId()));
+    public ClaimDetails changeStatus(Long id, ClaimStatus newStatus) {
+        return withPolicy(updateClaim(id, newStatus));
     }
 
     /**
@@ -215,6 +204,10 @@ public class ClaimService {
                     return limit.amount().subtract(alreadyApproved);
                 })
                 .orElse(null);
+    }
+
+    private ClaimDetails withPolicy(Claim claim) {
+        return new ClaimDetails(claim, policyApi.getSnapshot(claim.getPolicyId()));
     }
 
     private PolicySnapshot requirePolicy(Map<Long, PolicySnapshot> policies, Long policyId) {
