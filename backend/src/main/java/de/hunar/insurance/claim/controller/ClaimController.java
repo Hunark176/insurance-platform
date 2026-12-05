@@ -5,6 +5,7 @@ import de.hunar.insurance.claim.dto.ClaimResponse;
 import de.hunar.insurance.claim.dto.CreateClaimRequest;
 import de.hunar.insurance.claim.application.ClaimService;
 import de.hunar.insurance.claim.domain.ClaimStatus;
+import de.hunar.insurance.claim.mapper.ClaimMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -35,6 +36,7 @@ import org.springframework.web.bind.annotation.*;
 public class ClaimController {
 
     private final ClaimService claimService;
+    private final ClaimMapper claimMapper;
 
     /**
      * Returns claims ordered by creation time and identifier, with optional policy filtering.
@@ -56,7 +58,7 @@ public class ClaimController {
             @RequestParam(required = false) @Positive Long policyId
     ) {
         Sort sort = Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
-        return claimService.getClaimResponses(PageRequest.of(page, size, sort), policyId);
+        return claimMapper.toPageResponse(claimService.getClaims(PageRequest.of(page, size, sort), policyId));
     }
 
     /**
@@ -75,7 +77,7 @@ public class ClaimController {
             @Parameter(description = "ID des Claims", example = "1")
             @PathVariable Long id
     ) {
-        return claimService.getClaimResponse(id);
+        return claimMapper.toResponse(claimService.getClaimDetails(id));
     }
 
     /**
@@ -97,7 +99,7 @@ public class ClaimController {
             @Parameter(description = "Claim-Daten zum Erstellen")
             @Valid @RequestBody CreateClaimRequest request
     ) {
-        return claimService.createClaimResponse(request);
+        return claimMapper.toResponse(claimService.createClaim(claimMapper.toCommand(request)));
     }
 
     /**
@@ -123,6 +125,6 @@ public class ClaimController {
             @Parameter(description = "Neuer Status", example = "IN_REVIEW")
             @RequestParam ClaimStatus newStatus
     ) {
-        return claimService.updateClaimResponse(id, newStatus);
+        return claimMapper.toResponse(claimService.changeStatus(id, newStatus));
     }
 }

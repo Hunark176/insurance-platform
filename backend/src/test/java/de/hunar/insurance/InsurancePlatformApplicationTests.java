@@ -1,6 +1,7 @@
 package de.hunar.insurance;
 
 import de.hunar.insurance.claim.application.ClaimService;
+import de.hunar.insurance.claim.mapper.ClaimMapper;
 import de.hunar.insurance.claim.domain.Claim;
 import de.hunar.insurance.claim.domain.ClaimRepository;
 import de.hunar.insurance.claim.domain.ClaimType;
@@ -45,6 +46,9 @@ class InsurancePlatformApplicationTests {
 
     @Autowired
     private ClaimService claimService;
+
+    @Autowired
+    private ClaimMapper claimMapper;
 
     @Autowired
     private PolicyService policyService;
@@ -113,8 +117,8 @@ class InsurancePlatformApplicationTests {
                     assertThat(policy.customerNumber()).isEqualTo("DEMO-1001");
                     assertThat(policy.productName()).isEqualTo("Privat-Komfortschutz");
                 });
-        assertThat(claimService.getClaimResponses(PageRequest.of(0, 2,
-                        Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"))), null)
+        assertThat(claimMapper.toPageResponse(claimService.getClaims(PageRequest.of(0, 2,
+                        Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"))), null))
                         .content())
                 .hasSize(2)
                 .allSatisfy(claim -> {
@@ -131,8 +135,8 @@ class InsurancePlatformApplicationTests {
         var pageable = PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "createdAt")
                 .and(Sort.by(Sort.Direction.DESC, "id")));
 
-        var allClaims = claimService.getClaimResponses(pageable, null);
-        var policyClaims = claimService.getClaimResponses(pageable, policyId);
+        var allClaims = claimMapper.toPageResponse(claimService.getClaims(pageable, null));
+        var policyClaims = claimMapper.toPageResponse(claimService.getClaims(pageable, policyId));
 
         assertThat(allClaims.content()).hasSize(2);
         assertThat(allClaims.totalElements()).isEqualTo(27);
@@ -140,12 +144,12 @@ class InsurancePlatformApplicationTests {
         assertThat(policyClaims.content()).hasSize(2)
                 .allSatisfy(claim -> assertThat(claim.policyId()).isEqualTo(policyId));
         assertThat(policyClaims.totalElements()).isEqualTo(3);
-        assertThat(claimService.getClaimResponses(pageable, Long.MAX_VALUE).totalElements()).isZero();
+        assertThat(claimMapper.toPageResponse(claimService.getClaims(pageable, Long.MAX_VALUE)).totalElements()).isZero();
     }
 
     @Test
     void createClaim_setsStatusToReceived() {
-        ClaimResponse savedClaim = claimService.createClaimResponse(createTestRequest("JUnit-Test: Claim anlegen"));
+        ClaimResponse savedClaim = claimMapper.toResponse(claimService.createClaim(claimMapper.toCommand(createTestRequest("JUnit-Test: Claim anlegen"))));
 
         assertThat(savedClaim.id()).isNotNull();
         assertThat(savedClaim.status()).isEqualTo(ClaimStatus.RECEIVED);
@@ -155,7 +159,7 @@ class InsurancePlatformApplicationTests {
 
     @Test
     void claimTimestampsAreSerializedAsUtcInstants() throws Exception {
-        ClaimResponse savedClaim = claimService.createClaimResponse(createTestRequest("JUnit-Test: UTC-Zeitstempel"));
+        ClaimResponse savedClaim = claimMapper.toResponse(claimService.createClaim(claimMapper.toCommand(createTestRequest("JUnit-Test: UTC-Zeitstempel"))));
 
         String json = objectMapper.writeValueAsString(savedClaim);
 
@@ -166,7 +170,7 @@ class InsurancePlatformApplicationTests {
     @Test
     void updateClaim_allowsReceivedToInReview() {
         // Given: Einen neuen Claim über die echte Service-Methode anlegen
-        ClaimResponse savedClaim = claimService.createClaimResponse(createTestRequest("JUnit-Test: Statuswechsel"));
+        ClaimResponse savedClaim = claimMapper.toResponse(claimService.createClaim(claimMapper.toCommand(createTestRequest("JUnit-Test: Statuswechsel"))));
 
         // Kontrolle der Ausgangslage
         assertThat(savedClaim.status()).isEqualTo(ClaimStatus.RECEIVED);
@@ -184,7 +188,7 @@ class InsurancePlatformApplicationTests {
 
     @Test
     void claimAuditingUsesUtcClockAndVersionIncrementsOnUpdate() {
-        ClaimResponse created = claimService.createClaimResponse(createTestRequest("Auditing and version test"));
+        ClaimResponse created = claimMapper.toResponse(claimService.createClaim(claimMapper.toCommand(createTestRequest("Auditing and version test"))));
         entityManager.flush();
 
         Claim claim = claimRepository.findById(created.id()).orElseThrow();
@@ -244,8 +248,8 @@ class InsurancePlatformApplicationTests {
 	@Test
 	void updateClaim_rejectsReceivedToApproved() {
 		// Given: Einen neuen Claim anlegen
-		ClaimResponse savedClaim = claimService.createClaimResponse(
-                createTestRequest("JUnit-Test: verbotener Statuswechsel"));
+		ClaimResponse savedClaim = claimMapper.toResponse(claimService.createClaim(claimMapper.toCommand(
+                createTestRequest("JUnit-Test: verbotener Statuswechsel"))));
 
 		// Kontrolle: Neuer Claim startet bei RECEIVED
 		assertThat(savedClaim.status())
@@ -268,7 +272,7 @@ class InsurancePlatformApplicationTests {
         // The demo login "customer" represents DEMO-1001; the test policy belongs to someone else.
         CreateClaimRequest foreignPolicy = createTestRequest("Fremde Police");
 
-        assertThatThrownBy(() -> claimService.createClaimResponse(foreignPolicy))
+        assertThatThrownBy(() -> claimMapper.toResponse(claimService.createClaim(claimMapper.toCommand(foreignPolicy))))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
@@ -279,20 +283,20 @@ class InsurancePlatformApplicationTests {
         CreateClaimRequest request = new CreateClaimRequest(ownPolicyId, LocalDate.now(), "DEMO-1001",
                 ClaimType.AUTO, "Eigene Police", new BigDecimal("100.00"));
 
-        assertThat(claimService.createClaimResponse(request).status()).isEqualTo(ClaimStatus.RECEIVED);
+        assertThat(claimMapper.toResponse(claimService.createClaim(claimMapper.toCommand(request))).status()).isEqualTo(ClaimStatus.RECEIVED);
     }
 
     @Test
     @WithMockUser(username = "clerk", roles = "CLERK")
     void clerkCanReportClaimForAnyCustomer() {
-        assertThat(claimService.createClaimResponse(createTestRequest("Erfasst durch Sachbearbeiter")).status())
+        assertThat(claimMapper.toResponse(claimService.createClaim(claimMapper.toCommand(createTestRequest("Erfasst durch Sachbearbeiter")))).status())
                 .isEqualTo(ClaimStatus.RECEIVED);
     }
 
     @Test
     void openClaimCanStillBeApprovedAfterThePolicyIsCancelled() {
         // Loss-occurrence principle: the loss happened while the policy was in force.
-        ClaimResponse claim = claimService.createClaimResponse(createTestRequest("Schaden vor dem Storno"));
+        ClaimResponse claim = claimMapper.toResponse(claimService.createClaim(claimMapper.toCommand(createTestRequest("Schaden vor dem Storno"))));
         claimService.updateClaim(claim.id(), ClaimStatus.IN_REVIEW);
 
         policyService.cancel(claim.policyId(), null);
@@ -306,7 +310,7 @@ class InsurancePlatformApplicationTests {
         CreateClaimRequest request = createTestRequest("Nachmeldung nach Storno");
         policyService.cancel(request.policyId(), null);
 
-        assertThat(claimService.createClaimResponse(request).status()).isEqualTo(ClaimStatus.RECEIVED);
+        assertThat(claimMapper.toResponse(claimService.createClaim(claimMapper.toCommand(request))).status()).isEqualTo(ClaimStatus.RECEIVED);
     }
 
 	@Test
