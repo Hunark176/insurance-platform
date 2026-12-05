@@ -106,7 +106,7 @@ Verträge anderer Module verwenden und keine Zyklen entstehen.
 | -------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------- |
 | `customer`     | Kundenstammdaten                                                              | `CustomerApi`, `CustomerSummary`                      |
 | `product`      | Produktkatalog inkl. Deckungssumme und Jahreshöchstleistungs-Faktor           | `ProductApi`, `ProductSummary`                        |
-| `underwriting` | Ausgabeberechtigung (Kunde existiert, Produkt aktiv)                           | `UnderwritingApi`                                     |
+| `underwriting` | Ausgabeberechtigung (Kunde und Produkt aktiv)                     | `UnderwritingApi`                                     |
 | `policy`       | Ausgabe, Stornierung mit Wirksamkeitsdatum, Deckung, Versicherungsjahre        | `PolicyApi`, `PolicySnapshot`, `PolicyYear`, `PolicyIssuedEvent`, `PolicyCancelledEvent` |
 | `claim`        | Schadenmeldung, Eigentumsprüfung, Statusmaschine, Genehmigungsregeln          | `ClaimApprovedEvent`                                  |
 | `billing`      | Rechnungen, Auszahlungen und Gutschriften aus Events                           | –                                                     |
