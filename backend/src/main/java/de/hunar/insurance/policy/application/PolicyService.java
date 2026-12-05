@@ -6,7 +6,9 @@ import de.hunar.insurance.customer.CustomerApi;
 import de.hunar.insurance.customer.CustomerSummary;
 import de.hunar.insurance.policy.PolicyApi;
 import de.hunar.insurance.policy.PolicySnapshot;
+import de.hunar.insurance.policy.domain.CoveragePeriod;
 import de.hunar.insurance.policy.domain.Policy;
+import de.hunar.insurance.policy.domain.ProductTerms;
 import de.hunar.insurance.policy.domain.PolicyRepository;
 import de.hunar.insurance.policy.domain.PolicyStatus;
 import de.hunar.insurance.policy.events.PolicyCancelledEvent;
@@ -26,7 +28,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -69,15 +70,9 @@ public class PolicyService implements PolicyApi {
         if (!underwritingApi.canIssue(command.customerId(), command.productId())) {
             throw new DomainException("Policy cannot be issued for the supplied customer and product");
         }
-        if (!command.validTo().isAfter(command.validFrom())) {
-            throw new DomainException("validTo must be after validFrom");
-        }
-        // Product terms are copied to the policy, so later product changes do not alter existing contracts.
-        BigDecimal annualAggregateLimit = product.annualAggregateFactor() == null
-                ? null
-                : product.coverageLimit().multiply(BigDecimal.valueOf(product.annualAggregateFactor()));
-        var policy = repository.save(new Policy(command.customerId(), command.productId(), command.validFrom(),
-                command.validTo(), product.coverageLimit(), product.premium(), annualAggregateLimit));
+        var policy = repository.save(Policy.issue(command.customerId(), command.productId(),
+                new CoveragePeriod(command.validFrom(), command.validTo()),
+                new ProductTerms(product.coverageLimit(), product.premium(), product.annualAggregateFactor())));
         AuditContext context = auditTrail.captureContext();
         auditTrail.record("CREATED", "POLICY", policy.getId().toString(), "status=ACTIVE", context);
         log.info("Policy issued: policyId={} customerId={} productId={}",
