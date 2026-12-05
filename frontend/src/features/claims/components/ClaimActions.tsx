@@ -5,7 +5,7 @@ import type { Claim, ClaimStatus } from '@/types/claim'
 interface ClaimActionsProps {
   claim: Claim
   updating: boolean
-  onStatusChange: (id: number, status: ClaimStatus) => void
+  onStatusChange: (id: string, status: ClaimStatus) => void
   onLoginRequired: () => void
 }
 

@@ -19,6 +19,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
  * Exposes public policy read, issuance, and cancellation operations.
@@ -61,7 +62,7 @@ public class PolicyController {
      * @return the requested policy
      */
     @GetMapping("/{id}")
-    public PolicyResponse find(@PathVariable Long id) { return service.findByIdResponse(id); }
+    public PolicyResponse find(@PathVariable UUID id) { return service.findByIdResponse(id); }
     /**
      * Cancels an active policy; losses up to the effective date stay covered.
      *
@@ -76,7 +77,7 @@ public class PolicyController {
                     + "weiterhin gemeldet und reguliert werden. Rückwirkende Stornos sind nicht möglich.")
     @PostMapping("/{id}/cancel")
     public PolicyResponse cancel(
-            @PathVariable Long id,
+            @PathVariable UUID id,
             @Parameter(description = "Letzter gedeckter Tag (Standard: heute)", example = "2026-12-31")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate effectiveOn
     ) {

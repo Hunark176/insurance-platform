@@ -1,4 +1,6 @@
 package de.hunar.insurance.underwriting.domain;
 
-public record UnderwritingDecision(Long customerId, Long productId, boolean eligible, String reason) {
+import java.util.UUID;
+
+public record UnderwritingDecision(UUID customerId, UUID productId, boolean eligible, String reason) {
 }

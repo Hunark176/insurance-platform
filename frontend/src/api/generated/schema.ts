@@ -299,8 +299,8 @@ export interface components {
             actor: string;
             entityId: string;
             entityType: string;
-            /** Format: int64 */
-            id: number;
+            /** Format: uuid */
+            id: string;
             /** Format: date-time */
             occurredAt: string;
             requestId: string;
@@ -354,19 +354,19 @@ export interface components {
              */
             description: string | null;
             /**
-             * Format: int64
+             * Format: uuid
              * @description Eindeutige ID des Claims
-             * @example 1
+             * @example 01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71
              */
-            id: number;
+            id: string;
             /**
              * Format: date
              * @description Datum des Schadenereignisses
              * @example 2026-09-20
              */
             occurredOn: string;
-            /** Format: int64 */
-            policyId: number;
+            /** Format: uuid */
+            policyId: string;
             /**
              * @description Aktueller Bearbeitungsstatus
              * @example RECEIVED
@@ -395,8 +395,8 @@ export interface components {
             description?: string;
             /** Format: date */
             occurredOn: string;
-            /** Format: int64 */
-            policyId: number;
+            /** Format: uuid */
+            policyId: string;
         };
         CreateCustomerRequest: {
             customerNumber: string;
@@ -423,12 +423,12 @@ export interface components {
             /** Format: int64 */
             creditedDays: number;
             currency: string;
-            /** Format: int64 */
-            customerId: number;
-            /** Format: int64 */
-            id: number;
-            /** Format: int64 */
-            policyId: number;
+            /** Format: uuid */
+            customerId: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            policyId: string;
             /** Format: int64 */
             termDays: number;
         };
@@ -442,8 +442,8 @@ export interface components {
             customerNumber: string;
             displayName: string;
             email: string;
-            /** Format: int64 */
-            id: number;
+            /** Format: uuid */
+            id: string;
         };
         DemoAccount: {
             password: string;
@@ -451,10 +451,10 @@ export interface components {
             username: string;
         };
         IssuePolicyRequest: {
-            /** Format: int64 */
-            customerId: number;
-            /** Format: int64 */
-            productId: number;
+            /** Format: uuid */
+            customerId: string;
+            /** Format: uuid */
+            productId: string;
             /** Format: date */
             validFrom: string;
             /** Format: date */
@@ -547,13 +547,13 @@ export interface components {
         };
         PayoutResponse: {
             amount: number;
-            /** Format: int64 */
-            claimId: number;
+            /** Format: uuid */
+            claimId: string;
             currency: string;
-            /** Format: int64 */
-            id: number;
-            /** Format: int64 */
-            policyId: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            policyId: string;
             /** @enum {string} */
             status: "CREATED" | "EXECUTED";
         };
@@ -566,15 +566,15 @@ export interface components {
              */
             cancelledOn: string | null;
             coverageLimit: number;
-            /** Format: int64 */
-            customerId: number;
+            /** Format: uuid */
+            customerId: string;
             customerName: string;
             customerNumber: string;
-            /** Format: int64 */
-            id: number;
+            /** Format: uuid */
+            id: string;
             premium: number;
-            /** Format: int64 */
-            productId: number;
+            /** Format: uuid */
+            productId: string;
             productName: string;
             /** @enum {string} */
             status: "ACTIVE" | "CANCELLED" | "EXPIRED";
@@ -589,8 +589,8 @@ export interface components {
             annualAggregateFactor: number;
             code: string;
             coverageLimit: number;
-            /** Format: int64 */
-            id: number;
+            /** Format: uuid */
+            id: string;
             name: string;
             premium: number;
         };
@@ -600,17 +600,17 @@ export interface components {
             unsorted: boolean;
         };
         UnderwritingCheckRequest: {
-            /** Format: int64 */
-            customerId: number;
-            /** Format: int64 */
-            productId: number;
+            /** Format: uuid */
+            customerId: string;
+            /** Format: uuid */
+            productId: string;
         };
         UnderwritingCheckResponse: {
-            /** Format: int64 */
-            customerId: number;
+            /** Format: uuid */
+            customerId: string;
             eligible: boolean;
-            /** Format: int64 */
-            productId: number;
+            /** Format: uuid */
+            productId: string;
             reason: string;
         };
     };
@@ -702,9 +702,9 @@ export interface operations {
                 size?: number;
                 /**
                  * @description Optionaler Filter für die zugehörige Police
-                 * @example 12345
+                 * @example 01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71
                  */
-                policyId?: number;
+                policyId?: string;
             };
             header?: never;
             path?: never;
@@ -763,9 +763,9 @@ export interface operations {
             path: {
                 /**
                  * @description ID des Claims
-                 * @example 1
+                 * @example 01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71
                  */
-                id: number;
+                id: string;
             };
             cookie?: never;
         };
@@ -804,9 +804,9 @@ export interface operations {
             path: {
                 /**
                  * @description ID des Claims
-                 * @example 1
+                 * @example 01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71
                  */
-                id: number;
+                id: string;
             };
             cookie?: never;
         };
@@ -925,7 +925,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: number;
+                id: string;
             };
             cookie?: never;
         };
@@ -970,7 +970,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: number;
+                id: string;
             };
             cookie?: never;
         };
@@ -1039,7 +1039,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: number;
+                id: string;
             };
             cookie?: never;
         };
@@ -1067,7 +1067,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                id: number;
+                id: string;
             };
             cookie?: never;
         };
@@ -1133,7 +1133,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: number;
+                id: string;
             };
             cookie?: never;
         };

@@ -2,6 +2,7 @@ package de.hunar.insurance.product;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Public product-module contract used by other modules without exposing persistence details.
@@ -13,7 +14,7 @@ public interface ProductApi {
      * @param productId product identifier
      * @return {@code true} when the product exists
      */
-    boolean exists(Long productId);
+    boolean exists(UUID productId);
 
     /**
      * Retrieves product terms and availability for another module.
@@ -22,14 +23,14 @@ public interface ProductApi {
      * @return product summary including active state
      * @throws de.hunar.insurance.shared.web.ResourceNotFoundException if the product does not exist
      */
-    ProductSummary findById(Long productId);
+    ProductSummary findById(UUID productId);
 
     /**
      * Loads several products with a single query; use this instead of calling
-     * {@link #findById(Long)} in a loop.
+     * {@link #findById(UUID)} in a loop.
      *
      * @param productIds product identifiers; duplicates are allowed
      * @return summaries for the products found; unknown identifiers are omitted
      */
-    List<ProductSummary> findByIds(Collection<Long> productIds);
+    List<ProductSummary> findByIds(Collection<UUID> productIds);
 }

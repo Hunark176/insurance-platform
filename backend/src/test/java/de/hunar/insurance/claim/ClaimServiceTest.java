@@ -1,5 +1,6 @@
 package de.hunar.insurance.claim;
 
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.claim.application.ClaimDetails;
 import de.hunar.insurance.claim.application.ClaimService;
 import de.hunar.insurance.claim.application.CreateClaimCommand;
@@ -61,7 +62,7 @@ class ClaimServiceTest {
     private ClaimService claimService;
     private final Clock clock = Clock.fixed(Instant.parse("2026-09-29T12:00:00Z"), ZoneOffset.UTC);
     private final LocalDate lossDate = LocalDate.of(2026, 9, 20);
-    private final PolicySnapshot policy = new PolicySnapshot(10L, 20L, "C-20", "Test Customer", 30L,
+    private final PolicySnapshot policy = new PolicySnapshot(id(10), id(20), "C-20", "Test Customer", id(30),
             lossDate.minusMonths(1), lossDate.plusMonths(1),
             Money.eur(new BigDecimal("100000.00")), null);
 
@@ -93,7 +94,7 @@ class ClaimServiceTest {
         when(policyApi.isCoveredOn(policy.id(), lossDate)).thenReturn(true);
         when(claimRepository.save(any(Claim.class))).thenAnswer(invocation -> {
             Claim claim = invocation.getArgument(0);
-            ReflectionTestUtils.setField(claim, "id", 1L);
+            ReflectionTestUtils.setField(claim, "id", id(1));
             return claim;
         });
 
@@ -168,9 +169,9 @@ class ClaimServiceTest {
 
     @Test
     void statusTransitionRequiresClaimToExist() {
-        when(claimRepository.findById(404L)).thenReturn(Optional.empty());
+        when(claimRepository.findById(id(404))).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> claimService.updateClaim(404L, ClaimStatus.IN_REVIEW))
+        assertThatThrownBy(() -> claimService.updateClaim(id(404), ClaimStatus.IN_REVIEW))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Claim not found");
     }
@@ -178,28 +179,28 @@ class ClaimServiceTest {
     @Test
     void approvalRequiresCoveredLossAndAmountWithinLimit() {
         Claim claim = reviewClaim(new BigDecimal("500.00"));
-        when(claimRepository.findById(7L)).thenReturn(Optional.of(claim));
+        when(claimRepository.findById(id(7))).thenReturn(Optional.of(claim));
         when(policyApi.lockForClaimApproval(policy.id())).thenReturn(policy);
         when(policyApi.isCoveredOn(policy.id(), lossDate)).thenReturn(true);
         when(claimRepository.save(claim)).thenReturn(claim);
 
-        Claim result = claimService.updateClaim(7L, ClaimStatus.APPROVED);
+        Claim result = claimService.updateClaim(id(7), ClaimStatus.APPROVED);
 
         assertThat(result.getStatus()).isEqualTo(ClaimStatus.APPROVED);
         ArgumentCaptor<ClaimApprovedEvent> event = ArgumentCaptor.forClass(ClaimApprovedEvent.class);
         verify(eventPublisher).publishEvent((Object) event.capture());
-        assertThat(event.getValue().claimId()).isEqualTo(7L);
+        assertThat(event.getValue().claimId()).isEqualTo(id(7));
         assertThat(event.getValue().policyId()).isEqualTo(policy.id());
     }
 
     @Test
     void approvalRejectsAmountAboveCoverageLimit() {
         Claim claim = reviewClaim(new BigDecimal("100000.01"));
-        when(claimRepository.findById(7L)).thenReturn(Optional.of(claim));
+        when(claimRepository.findById(id(7))).thenReturn(Optional.of(claim));
         when(policyApi.lockForClaimApproval(policy.id())).thenReturn(policy);
         when(policyApi.isCoveredOn(policy.id(), lossDate)).thenReturn(true);
 
-        assertThatThrownBy(() -> claimService.updateClaim(7L, ClaimStatus.APPROVED))
+        assertThatThrownBy(() -> claimService.updateClaim(id(7), ClaimStatus.APPROVED))
                 .isInstanceOf(DomainException.class)
                 .hasMessageContaining("exceeds the policy coverage limit");
         verify(claimRepository, never()).save(any());
@@ -209,11 +210,11 @@ class ClaimServiceTest {
     @Test
     void approvalRejectsPolicyWithoutCoverageAtLossDate() {
         Claim claim = reviewClaim(new BigDecimal("500.00"));
-        when(claimRepository.findById(7L)).thenReturn(Optional.of(claim));
+        when(claimRepository.findById(id(7))).thenReturn(Optional.of(claim));
         when(policyApi.lockForClaimApproval(policy.id())).thenReturn(policy);
         when(policyApi.isCoveredOn(policy.id(), lossDate)).thenReturn(false);
 
-        assertThatThrownBy(() -> claimService.updateClaim(7L, ClaimStatus.APPROVED))
+        assertThatThrownBy(() -> claimService.updateClaim(id(7), ClaimStatus.APPROVED))
                 .isInstanceOf(DomainException.class)
                 .hasMessageContaining("did not provide coverage");
         verify(claimRepository, never()).save(any());
@@ -225,13 +226,13 @@ class ClaimServiceTest {
         PolicySnapshot liability = withAnnualAggregate("150000.00");
         PolicyYear year = liability.policyYearOf(lossDate);
         Claim claim = reviewClaim(new BigDecimal("60000.00"));
-        when(claimRepository.findById(7L)).thenReturn(Optional.of(claim));
+        when(claimRepository.findById(id(7))).thenReturn(Optional.of(claim));
         when(policyApi.lockForClaimApproval(policy.id())).thenReturn(liability);
         when(policyApi.isCoveredOn(policy.id(), lossDate)).thenReturn(true);
         when(claimRepository.sumApprovedAmount(policy.id(), year.start(), year.end()))
                 .thenReturn(new BigDecimal("100000.00"));
 
-        assertThatThrownBy(() -> claimService.updateClaim(7L, ClaimStatus.APPROVED))
+        assertThatThrownBy(() -> claimService.updateClaim(id(7), ClaimStatus.APPROVED))
                 .isInstanceOf(DomainException.class)
                 .hasMessageContaining("remaining annual aggregate")
                 .hasMessageContaining("50000.00 EUR left");
@@ -244,14 +245,14 @@ class ClaimServiceTest {
         PolicySnapshot liability = withAnnualAggregate("150000.00");
         PolicyYear year = liability.policyYearOf(lossDate);
         Claim claim = reviewClaim(new BigDecimal("50000.00"));
-        when(claimRepository.findById(7L)).thenReturn(Optional.of(claim));
+        when(claimRepository.findById(id(7))).thenReturn(Optional.of(claim));
         when(policyApi.lockForClaimApproval(policy.id())).thenReturn(liability);
         when(policyApi.isCoveredOn(policy.id(), lossDate)).thenReturn(true);
         when(claimRepository.sumApprovedAmount(policy.id(), year.start(), year.end()))
                 .thenReturn(new BigDecimal("100000.00"));
         when(claimRepository.save(claim)).thenReturn(claim);
 
-        assertThat(claimService.updateClaim(7L, ClaimStatus.APPROVED).getStatus()).isEqualTo(ClaimStatus.APPROVED);
+        assertThat(claimService.updateClaim(id(7), ClaimStatus.APPROVED).getStatus()).isEqualTo(ClaimStatus.APPROVED);
 
         // The sum is only meaningful while the policy is locked against concurrent approvals.
         InOrder order = inOrder(policyApi, claimRepository);
@@ -262,12 +263,12 @@ class ClaimServiceTest {
     @Test
     void policiesWithoutAnnualAggregateDoNotSumPreviousClaims() {
         Claim claim = reviewClaim(new BigDecimal("500.00"));
-        when(claimRepository.findById(7L)).thenReturn(Optional.of(claim));
+        when(claimRepository.findById(id(7))).thenReturn(Optional.of(claim));
         when(policyApi.lockForClaimApproval(policy.id())).thenReturn(policy);
         when(policyApi.isCoveredOn(policy.id(), lossDate)).thenReturn(true);
         when(claimRepository.save(claim)).thenReturn(claim);
 
-        claimService.updateClaim(7L, ClaimStatus.APPROVED);
+        claimService.updateClaim(id(7), ClaimStatus.APPROVED);
 
         verify(claimRepository, never()).sumApprovedAmount(any(), any(), any());
     }
@@ -286,7 +287,7 @@ class ClaimServiceTest {
     private Claim reviewClaim(BigDecimal amount) {
         Claim claim = Claim.create(policy.id(), lossDate, ClaimType.AUTO, "Loss", amount);
         claim.transitionTo(ClaimStatus.IN_REVIEW);
-        ReflectionTestUtils.setField(claim, "id", 7L);
+        ReflectionTestUtils.setField(claim, "id", id(7));
         return claim;
     }
 }

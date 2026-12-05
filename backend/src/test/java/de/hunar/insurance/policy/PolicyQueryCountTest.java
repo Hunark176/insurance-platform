@@ -1,5 +1,6 @@
 package de.hunar.insurance.policy;
 
+import java.util.UUID;
 import de.hunar.insurance.policy.application.PolicyService;
 import de.hunar.insurance.policy.dto.PolicyResponse;
 import jakarta.persistence.EntityManagerFactory;
@@ -62,7 +63,7 @@ class PolicyQueryCountTest {
 
     @Test
     void loadingSnapshotsForSeveralPoliciesUsesAConstantNumberOfQueries() {
-        List<Long> ids = policyService.findPage(PageRequest.of(0, 100)).content().stream()
+        List<UUID> ids = policyService.findPage(PageRequest.of(0, 100)).content().stream()
                 .map(PolicyResponse::id).toList();
         statistics.clear();
 

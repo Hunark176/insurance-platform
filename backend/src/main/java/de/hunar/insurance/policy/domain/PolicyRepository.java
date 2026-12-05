@@ -7,9 +7,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
+import java.util.UUID;
 
-public interface PolicyRepository extends JpaRepository<Policy, Long> {
-    Optional<Policy> findFirstByCustomerIdAndProductId(Long customerId, Long productId);
+public interface PolicyRepository extends JpaRepository<Policy, UUID> {
+    Optional<Policy> findFirstByCustomerIdAndProductId(UUID customerId, UUID productId);
 
     /**
      * Loads a policy and locks its row ({@code SELECT ... FOR UPDATE}) until the current
@@ -20,5 +21,5 @@ public interface PolicyRepository extends JpaRepository<Policy, Long> {
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Policy p where p.id = :id")
-    Optional<Policy> findByIdForUpdate(@Param("id") Long id);
+    Optional<Policy> findByIdForUpdate(@Param("id") UUID id);
 }

@@ -1,5 +1,6 @@
 package de.hunar.insurance.policy;
 
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.policy.domain.Policy;
 import de.hunar.insurance.policy.domain.PolicyStatus;
 import de.hunar.insurance.shared.domain.DomainException;
@@ -15,7 +16,7 @@ class PolicyDomainTest {
     @Test
     void newlyIssuedPolicyIsActiveForItsTerm() {
         LocalDate start = LocalDate.of(2026, 1, 1);
-        Policy policy = new Policy(1L, 2L, start, start.plusYears(1),
+        Policy policy = new Policy(id(1), id(2), start, start.plusYears(1),
                 new BigDecimal("100000.00"), new BigDecimal("49.90"));
 
         assertThat(policy.getStatus()).isEqualTo(PolicyStatus.ACTIVE);
@@ -85,7 +86,7 @@ class PolicyDomainTest {
 
     @Test
     void cancellingBeforeTheTermStartsMeansNoCoverageAtAll() {
-        Policy futurePolicy = new Policy(1L, 2L, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31),
+        Policy futurePolicy = new Policy(id(1), id(2), LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31),
                 BigDecimal.TEN, BigDecimal.ONE);
 
         futurePolicy.cancel(TODAY, TODAY);
@@ -115,18 +116,18 @@ class PolicyDomainTest {
     }
 
     private static Policy termPolicy() {
-        return new Policy(1L, 2L, TERM_START, TERM_END, BigDecimal.TEN, BigDecimal.ONE);
+        return new Policy(id(1), id(2), TERM_START, TERM_END, BigDecimal.TEN, BigDecimal.ONE);
     }
 
     @Test
     void policyRejectsInvalidTermAndAmounts() {
         LocalDate start = LocalDate.of(2026, 1, 1);
 
-        assertThatThrownBy(() -> new Policy(1L, 2L, start, start,
+        assertThatThrownBy(() -> new Policy(id(1), id(2), start, start,
                 BigDecimal.TEN, BigDecimal.ONE))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("validTo");
-        assertThatThrownBy(() -> new Policy(1L, 2L, start, start.plusDays(1),
+        assertThatThrownBy(() -> new Policy(id(1), id(2), start, start.plusDays(1),
                 BigDecimal.ZERO, BigDecimal.ONE))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("coverageLimit");

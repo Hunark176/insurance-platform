@@ -1,5 +1,6 @@
 package de.hunar.insurance;
 
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.claim.application.ClaimService;
 import de.hunar.insurance.claim.mapper.ClaimMapper;
 import de.hunar.insurance.claim.domain.Claim;
@@ -129,9 +130,9 @@ class InsurancePlatformApplicationTests {
 
     @Test
     void claimOverviewIsPagedAndCanBeFilteredByPolicy() {
-        Long policyId = jdbcTemplate.queryForObject(
+        UUID policyId = jdbcTemplate.queryForObject(
                 "select p.id from policies p join customers c on c.id = p.customer_id " +
-                        "where c.customer_number = 'DEMO-1001'", Long.class);
+                        "where c.customer_number = 'DEMO-1001'", UUID.class);
         var pageable = PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "createdAt")
                 .and(Sort.by(Sort.Direction.DESC, "id")));
 
@@ -144,7 +145,7 @@ class InsurancePlatformApplicationTests {
         assertThat(policyClaims.content()).hasSize(2)
                 .allSatisfy(claim -> assertThat(claim.policyId()).isEqualTo(policyId));
         assertThat(policyClaims.totalElements()).isEqualTo(3);
-        assertThat(claimMapper.toPageResponse(claimService.getClaims(pageable, Long.MAX_VALUE)).totalElements()).isZero();
+        assertThat(claimMapper.toPageResponse(claimService.getClaims(pageable, id(999_999_999))).totalElements()).isZero();
     }
 
     @Test
@@ -279,7 +280,7 @@ class InsurancePlatformApplicationTests {
     @Test
     @WithMockUser(username = "customer", roles = "CUSTOMER")
     void customerCanReportClaimForOwnPolicy() {
-        Long ownPolicyId = createPolicyFor("DEMO-1001");
+        UUID ownPolicyId = createPolicyFor("DEMO-1001");
         CreateClaimRequest request = new CreateClaimRequest(ownPolicyId, LocalDate.now(), "DEMO-1001",
                 ClaimType.AUTO, "Eigene Police", new BigDecimal("100.00"));
 
@@ -316,14 +317,14 @@ class InsurancePlatformApplicationTests {
 	@Test
 	void getClaimById_throwsExceptionForNonExistingId() {
 		// Given: Eine ID, die sicher nicht existiert
-		Long nonExistingId = 999_998L;
+		UUID nonExistingId = id(999_998);
 
 		// When + Then:
 		// getClaimById(...) muss eine IllegalArgumentException werfen
 		assertThatThrownBy(() ->
 				claimService.getClaimById(nonExistingId)
 		).isInstanceOf(ResourceNotFoundException.class)
-				.hasMessageContaining("Claim not found: 999998");
+				.hasMessageContaining("Claim not found: " + nonExistingId);
 	}
 
     private CreateClaimRequest createTestRequest(String description) {
@@ -337,30 +338,30 @@ class InsurancePlatformApplicationTests {
         jdbcTemplate.update(
                 "insert into customers (customer_number, display_name, email, active) values (?, ?, ?, true)",
                 "TEST-" + suffix, "Test Customer", suffix + "@example.test");
-        Long customerId = jdbcTemplate.queryForObject(
-                "select id from customers where customer_number = ?", Long.class, "TEST-" + suffix);
+        UUID customerId = jdbcTemplate.queryForObject(
+                "select id from customers where customer_number = ?", UUID.class, "TEST-" + suffix);
         jdbcTemplate.update(
                 "insert into products (code, name, coverage_limit, premium, active) values (?, ?, ?, ?, true)",
                 "TEST-" + suffix, "Test Product", new BigDecimal("100000.00"), new BigDecimal("10.00"));
-        Long productId = jdbcTemplate.queryForObject(
-                "select id from products where code = ?", Long.class, "TEST-" + suffix);
+        UUID productId = jdbcTemplate.queryForObject(
+                "select id from products where code = ?", UUID.class, "TEST-" + suffix);
         Policy policy = policyRepository.save(new Policy(customerId, productId, LocalDate.now().minusDays(1),
                 LocalDate.now().plusYears(1), new BigDecimal("100000.00"), new BigDecimal("10.00")));
         return new TestPolicy(policy.getId(), "TEST-" + suffix);
     }
 
-    private Long createPolicyFor(String customerNumber) {
+    private UUID createPolicyFor(String customerNumber) {
         String suffix = UUID.randomUUID().toString();
-        Long customerId = jdbcTemplate.queryForObject(
-                "select id from customers where customer_number = ?", Long.class, customerNumber);
+        UUID customerId = jdbcTemplate.queryForObject(
+                "select id from customers where customer_number = ?", UUID.class, customerNumber);
         jdbcTemplate.update(
                 "insert into products (code, name, coverage_limit, premium, active) values (?, ?, ?, ?, true)",
                 "TEST-" + suffix, "Test Product", new BigDecimal("100000.00"), new BigDecimal("10.00"));
-        Long productId = jdbcTemplate.queryForObject(
-                "select id from products where code = ?", Long.class, "TEST-" + suffix);
+        UUID productId = jdbcTemplate.queryForObject(
+                "select id from products where code = ?", UUID.class, "TEST-" + suffix);
         return policyRepository.save(new Policy(customerId, productId, LocalDate.now().minusDays(1),
                 LocalDate.now().plusYears(1), new BigDecimal("100000.00"), new BigDecimal("10.00"))).getId();
     }
 
-    private record TestPolicy(Long id, String customerNumber) {}
+    private record TestPolicy(UUID id, String customerNumber) {}
 }

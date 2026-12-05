@@ -1,5 +1,6 @@
 package de.hunar.insurance.billing.application;
 
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.billing.domain.PayoutRepository;
 import de.hunar.insurance.audit.AuditTrailApi;
 import de.hunar.insurance.audit.AuditContext;
@@ -27,11 +28,11 @@ class ClaimApprovedListenerTest {
     void createsOnlyOnePayoutForAnApprovedClaim() {
         AuditContext context = new AuditContext("clerk", "request-1");
         ClaimApprovedEvent event = new ClaimApprovedEvent(
-                7L, 11L, Money.eur(new BigDecimal("125.00")), context);
-        when(repository.existsByClaimId(7L)).thenReturn(false);
+                id(7), id(11), Money.eur(new BigDecimal("125.00")), context);
+        when(repository.existsByClaimId(id(7))).thenReturn(false);
         when(repository.save(any())).thenAnswer(invocation -> {
             var payout = (de.hunar.insurance.billing.domain.Payout) invocation.getArgument(0);
-            ReflectionTestUtils.setField(payout, "id", 101L);
+            ReflectionTestUtils.setField(payout, "id", id(101));
             return payout;
         });
 
@@ -42,15 +43,15 @@ class ClaimApprovedListenerTest {
                 de.hunar.insurance.billing.domain.Payout.class
         );
         verify(repository).save(payout.capture());
-        assertThat(payout.getValue().getClaimId()).isEqualTo(7L);
-        verify(auditTrail).record("CREATED", "PAYOUT", "101", "claimId=7,policyId=11", context);
+        assertThat(payout.getValue().getClaimId()).isEqualTo(id(7));
+        verify(auditTrail).record("CREATED", "PAYOUT", id(101).toString(), "claimId=" + id(7) + ",policyId=" + id(11), context);
     }
 
     @Test
     void ignoresDuplicateEvent() {
-        when(repository.existsByClaimId(7L)).thenReturn(true);
+        when(repository.existsByClaimId(id(7))).thenReturn(true);
 
-        listener.onClaimApproved(new ClaimApprovedEvent(7L, 11L, Money.eur(new BigDecimal("125.00"))));
+        listener.onClaimApproved(new ClaimApprovedEvent(id(7), id(11), Money.eur(new BigDecimal("125.00"))));
 
         verify(repository, never()).save(any());
     }

@@ -41,7 +41,7 @@ class PremiumRefundIntegrationTest {
     void cancellationCreatesOneProRataCreditNote() {
         LocalDate validFrom = LocalDate.now().minusDays(99);
         LocalDate validTo = validFrom.plusDays(199);   // 200-day term
-        Long policyId = createPolicy(validFrom, validTo, "200.00");
+        UUID policyId = createPolicy(validFrom, validTo, "200.00");
 
         policyService.cancel(policyId, null);   // effective today: day 100 of 200
 
@@ -55,18 +55,18 @@ class PremiumRefundIntegrationTest {
                 "select count(*) from credit_notes where policy_id = ?", Integer.class, policyId)).isEqualTo(1);
     }
 
-    private Long createPolicy(LocalDate validFrom, LocalDate validTo, String premium) {
+    private UUID createPolicy(LocalDate validFrom, LocalDate validTo, String premium) {
         String suffix = UUID.randomUUID().toString();
         jdbcTemplate.update(
                 "insert into customers (customer_number, display_name, email, active) values (?, ?, ?, true)",
                 "REF-" + suffix, "Refund Test", suffix + "@example.test");
-        Long customerId = jdbcTemplate.queryForObject(
-                "select id from customers where customer_number = ?", Long.class, "REF-" + suffix);
+        UUID customerId = jdbcTemplate.queryForObject(
+                "select id from customers where customer_number = ?", UUID.class, "REF-" + suffix);
         jdbcTemplate.update(
                 "insert into products (code, name, coverage_limit, premium, active) values (?, ?, ?, ?, true)",
                 "REF-" + suffix, "Refund Product", new BigDecimal("10000.00"), new BigDecimal(premium));
-        Long productId = jdbcTemplate.queryForObject(
-                "select id from products where code = ?", Long.class, "REF-" + suffix);
+        UUID productId = jdbcTemplate.queryForObject(
+                "select id from products where code = ?", UUID.class, "REF-" + suffix);
         return policyRepository.save(new Policy(customerId, productId, validFrom, validTo,
                 new BigDecimal("10000.00"), new BigDecimal(premium))).getId();
     }

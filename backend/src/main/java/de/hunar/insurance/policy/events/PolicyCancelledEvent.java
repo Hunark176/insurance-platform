@@ -4,6 +4,7 @@ import de.hunar.insurance.audit.AuditContext;
 import de.hunar.insurance.shared.domain.Money;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
  * Published after a policy is cancelled so billing can credit the premium for the period that is
@@ -18,8 +19,8 @@ import java.time.LocalDate;
  * @param auditContext actor and request metadata of the cancellation
  */
 public record PolicyCancelledEvent(
-        Long policyId,
-        Long customerId,
+        UUID policyId,
+        UUID customerId,
         LocalDate validFrom,
         LocalDate validTo,
         LocalDate cancelledOn,

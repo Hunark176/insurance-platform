@@ -11,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Exposes public product catalog reads and creation.
@@ -44,7 +45,7 @@ public class ProductController {
      * @return the product details
      */
     @GetMapping("/{id}")
-    public ProductResponse findById(@PathVariable Long id) {
+    public ProductResponse findById(@PathVariable UUID id) {
         var p = service.findById(id);
         return new ProductResponse(p.id(), p.code(), p.name(), p.coverageLimit(), p.premium(), p.active(),
                 p.annualAggregateFactor());

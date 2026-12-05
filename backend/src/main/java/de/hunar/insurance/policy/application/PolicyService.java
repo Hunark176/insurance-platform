@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 /**
  * Coordinates policy issuance and cancellation while using customer, product, and underwriting module APIs.
@@ -101,7 +102,7 @@ public class PolicyService implements PolicyApi {
      * @throws ResourceNotFoundException if the policy, customer, or product is missing
      */
     @Transactional(readOnly = true)
-    public PolicyResponse findByIdResponse(Long id) {
+    public PolicyResponse findByIdResponse(UUID id) {
         Policy policy = get(id);
         return mapper.toResponse(policy, customerApi.findById(policy.getCustomerId()),
                 productApi.findById(policy.getProductId()));
@@ -121,8 +122,8 @@ public class PolicyService implements PolicyApi {
     public PageResponse<PolicyResponse> findPage(Pageable pageable) {
         Page<Policy> page = repository.findAll(pageable);
         List<Policy> policies = page.getContent();
-        Map<Long, CustomerSummary> customers = loadCustomers(policies);
-        Map<Long, ProductSummary> products = byId(
+        Map<UUID, CustomerSummary> customers = loadCustomers(policies);
+        Map<UUID, ProductSummary> products = byId(
                 productApi.findByIds(policies.stream().map(Policy::getProductId).toList()), ProductSummary::id);
         return PageResponse.of(page, policies.stream()
                 .map(policy -> mapper.toResponse(policy,
@@ -144,7 +145,7 @@ public class PolicyService implements PolicyApi {
      * @throws DomainException if the policy is not active or the date is invalid
      */
     @Transactional
-    public PolicyResponse cancel(Long id, LocalDate effectiveOn) {
+    public PolicyResponse cancel(UUID id, LocalDate effectiveOn) {
         Policy policy = get(id);
         PolicyStatus previousStatus = policy.getStatus();
         LocalDate today = LocalDate.now(clock);
@@ -174,7 +175,7 @@ public class PolicyService implements PolicyApi {
      */
     @Override
     @Transactional(readOnly = true)
-    public PolicySnapshot getSnapshot(Long id) {
+    public PolicySnapshot getSnapshot(UUID id) {
         Policy policy = get(id);
         return mapper.toSnapshot(policy, customerApi.findById(policy.getCustomerId()));
     }
@@ -187,20 +188,20 @@ public class PolicyService implements PolicyApi {
      */
     @Override
     @Transactional(readOnly = true)
-    public List<PolicySnapshot> getSnapshots(Collection<Long> ids) {
+    public List<PolicySnapshot> getSnapshots(Collection<UUID> ids) {
         List<Policy> policies = repository.findAllById(ids);
-        Map<Long, CustomerSummary> customers = loadCustomers(policies);
+        Map<UUID, CustomerSummary> customers = loadCustomers(policies);
         return policies.stream()
                 .map(policy -> mapper.toSnapshot(policy, require(customers, policy.getCustomerId(), "Customer")))
                 .toList();
     }
 
-    private Map<Long, CustomerSummary> loadCustomers(List<Policy> policies) {
+    private Map<UUID, CustomerSummary> loadCustomers(List<Policy> policies) {
         return byId(customerApi.findByIds(policies.stream().map(Policy::getCustomerId).toList()),
                 CustomerSummary::id);
     }
 
-    private static <T> Map<Long, T> byId(List<T> items, Function<T, Long> idOf) {
+    private static <T> Map<UUID, T> byId(List<T> items, Function<T, UUID> idOf) {
         return items.stream().collect(Collectors.toMap(idOf, Function.identity()));
     }
 
@@ -208,7 +209,7 @@ public class PolicyService implements PolicyApi {
      * Keeps the previous behaviour of the single lookups: a dangling reference is reported as
      * not found instead of producing a response with missing data.
      */
-    private static <T> T require(Map<Long, T> items, Long id, String type) {
+    private static <T> T require(Map<UUID, T> items, UUID id, String type) {
         T item = items.get(id);
         if (item == null) {
             throw new ResourceNotFoundException(type, id);
@@ -226,7 +227,7 @@ public class PolicyService implements PolicyApi {
      */
     @Override
     @Transactional(readOnly = true)
-    public boolean isCoveredOn(Long id, LocalDate lossDate) {
+    public boolean isCoveredOn(UUID id, LocalDate lossDate) {
         boolean covered = get(id).covers(lossDate);
         log.debug("Policy coverage checked: policyId={} lossDate={} covered={}", id, lossDate, covered);
         return covered;
@@ -241,12 +242,12 @@ public class PolicyService implements PolicyApi {
      */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public PolicySnapshot lockForClaimApproval(Long id) {
+    public PolicySnapshot lockForClaimApproval(UUID id) {
         Policy policy = repository.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Policy", id));
         return mapper.toSnapshot(policy, customerApi.findById(policy.getCustomerId()));
     }
 
-    private Policy get(Long id) {
+    private Policy get(UUID id) {
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Policy", id));
     }
 }

@@ -9,7 +9,7 @@ export async function fetchPolicies(page = 0, size = 100): Promise<PolicyPage> {
 }
 
 /** Cancels a policy; losses up to and including `effectiveOn` stay covered. */
-export async function cancelPolicy(id: number, effectiveOn: string): Promise<Policy> {
+export async function cancelPolicy(id: string, effectiveOn: string): Promise<Policy> {
   const response = await apiClient.post<Policy>(`${API_BASE_URL}/${id}/cancel`, null, {
     params: { effectiveOn },
   })

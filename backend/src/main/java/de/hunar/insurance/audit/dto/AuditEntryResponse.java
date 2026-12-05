@@ -1,9 +1,10 @@
 package de.hunar.insurance.audit.dto;
 
 import java.time.Instant;
+import java.util.UUID;
 
 public record AuditEntryResponse(
-        Long id,
+        UUID id,
         Instant occurredAt,
         String actor,
         String action,

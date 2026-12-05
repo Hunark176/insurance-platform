@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { formatCurrency } from '@/utils/formatters'
 import type { Policy } from '@/types/policy'
+import { shortId } from '@/utils/ids'
 import { PolicyActions } from './PolicyActions'
 
 interface PolicyTableProps {
@@ -17,8 +18,8 @@ interface PolicyTableProps {
   totalPages: number
   totalPolicies: number
   onPageChange: (page: number) => void
-  cancellingId: number | null
-  onCancel: (id: number, effectiveOn: string) => Promise<boolean>
+  cancellingId: string | null
+  onCancel: (id: string, effectiveOn: string) => Promise<boolean>
   onLoginRequired: () => void
 }
 
@@ -123,7 +124,7 @@ export function PolicyTable({
               {filteredPolicies.map((policy) => (
                 <tr key={policy.id} className="transition-colors hover:bg-gray-50">
                   <td className="whitespace-nowrap px-6 py-4 font-semibold text-gray-900">
-                    #{policy.id}
+                    <span title={policy.id}>#{shortId(policy.id)}</span>
                   </td>
                   <td className="whitespace-nowrap px-6 py-4 text-gray-700">
                     {formatCurrency(policy.premium)}

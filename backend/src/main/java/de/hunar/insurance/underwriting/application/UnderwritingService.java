@@ -10,6 +10,7 @@ import de.hunar.insurance.underwriting.mapper.UnderwritingMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import java.util.UUID;
 
 /**
  * Evaluates policy-issuance eligibility using customer and product module contracts.
@@ -30,7 +31,7 @@ public class UnderwritingService implements UnderwritingApi {
      * @return whether a policy can be issued for the supplied combination
      */
     @Override
-    public boolean canIssue(Long customerId, Long productId) {
+    public boolean canIssue(UUID customerId, UUID productId) {
         boolean customerExists = customerApi.exists(customerId);
         boolean productActive = customerExists && productApi.findById(productId).active();
         boolean eligible = customerExists && productActive;

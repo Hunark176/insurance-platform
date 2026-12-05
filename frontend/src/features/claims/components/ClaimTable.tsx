@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { formatCurrency } from '@/utils/formatters'
 import { CLAIM_STATUS_LABELS, CLAIM_STATUS_STYLES } from '@/features/claims/claimStatus'
 import type { Claim, ClaimStatus } from '@/types/claim'
+import { shortId } from '@/utils/ids'
 import { ClaimActions } from './ClaimActions'
 
 interface ClaimTableProps {
@@ -18,8 +19,8 @@ interface ClaimTableProps {
   totalPages: number
   totalClaims: number
   onPageChange: (page: number) => void
-  updatingId: number | null
-  onStatusChange: (id: number, status: ClaimStatus) => void
+  updatingId: string | null
+  onStatusChange: (id: string, status: ClaimStatus) => void
   onLoginRequired: () => void
 }
 
@@ -148,7 +149,9 @@ export function ClaimTable({
               {filteredClaims.map((claim) => (
                 <tr key={claim.id} className="group transition-colors hover:bg-gray-50">
                   <td className="whitespace-nowrap px-6 py-4">
-                    <span className="font-semibold text-gray-900">#{claim.id}</span>
+                    <span className="font-semibold text-gray-900">
+                      <span title={claim.id}>#{shortId(claim.id)}</span>
+                    </span>
                   </td>
                   <td className="px-6 py-4">
                     <div className="font-medium text-gray-900">{claim.customerName}</div>

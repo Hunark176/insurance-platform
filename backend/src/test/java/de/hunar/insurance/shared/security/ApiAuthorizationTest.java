@@ -1,5 +1,6 @@
 package de.hunar.insurance.shared.security;
 
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.billing.application.BillingService;
 import de.hunar.insurance.billing.controller.BillingController;
 import de.hunar.insurance.claim.application.ClaimDetails;
@@ -52,21 +53,21 @@ class ApiAuthorizationTest {
 
     @Test
     void anonymousStatusChangeIsRejectedWithUnauthorized() throws Exception {
-        mockMvc.perform(patch("/api/claims/1/status").param("newStatus", "APPROVED"))
+        mockMvc.perform(patch("/api/claims/00000000-0000-7000-8000-000000000001/status").param("newStatus", "APPROVED"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string("WWW-Authenticate", "Basic realm=\"Insurance Platform\""))
                 // Same ProblemDetail format as every other API error.
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.detail").value("Authentication is required"))
-                .andExpect(jsonPath("$.instance").value("/api/claims/1/status"));
+                .andExpect(jsonPath("$.instance").value("/api/claims/00000000-0000-7000-8000-000000000001/status"));
 
         verifyNoInteractions(claimService);
     }
 
     @Test
     void deniedDeleteIsReportedAsProblemDetail() throws Exception {
-        mockMvc.perform(delete("/api/claims/1").with(httpBasic("admin", "admin")))
+        mockMvc.perform(delete("/api/claims/00000000-0000-7000-8000-000000000001").with(httpBasic("admin", "admin")))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(403))
@@ -75,7 +76,7 @@ class ApiAuthorizationTest {
 
     @Test
     void ajaxRequestsDoNotTriggerTheBrowserLoginDialog() throws Exception {
-        mockMvc.perform(patch("/api/claims/1/status").param("newStatus", "APPROVED")
+        mockMvc.perform(patch("/api/claims/00000000-0000-7000-8000-000000000001/status").param("newStatus", "APPROVED")
                         .header("X-Requested-With", "XMLHttpRequest"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().doesNotExist("WWW-Authenticate"));
@@ -83,7 +84,7 @@ class ApiAuthorizationTest {
 
     @Test
     void wrongPasswordIsRejected() throws Exception {
-        mockMvc.perform(patch("/api/claims/1/status").param("newStatus", "APPROVED")
+        mockMvc.perform(patch("/api/claims/00000000-0000-7000-8000-000000000001/status").param("newStatus", "APPROVED")
                         .with(httpBasic("clerk", "wrong")))
                 .andExpect(status().isUnauthorized());
 
@@ -92,7 +93,7 @@ class ApiAuthorizationTest {
 
     @Test
     void customerMayNotChangeClaimStatus() throws Exception {
-        mockMvc.perform(patch("/api/claims/1/status").param("newStatus", "APPROVED")
+        mockMvc.perform(patch("/api/claims/00000000-0000-7000-8000-000000000001/status").param("newStatus", "APPROVED")
                         .with(httpBasic("customer", "customer")))
                 .andExpect(status().isForbidden());
 
@@ -101,19 +102,19 @@ class ApiAuthorizationTest {
 
     @Test
     void clerkMayChangeClaimStatus() throws Exception {
-        when(claimService.changeStatus(1L, ClaimStatus.IN_REVIEW)).thenReturn(claimDetails());
+        when(claimService.changeStatus(id(1), ClaimStatus.IN_REVIEW)).thenReturn(claimDetails());
 
-        mockMvc.perform(patch("/api/claims/1/status").param("newStatus", "IN_REVIEW")
+        mockMvc.perform(patch("/api/claims/00000000-0000-7000-8000-000000000001/status").param("newStatus", "IN_REVIEW")
                         .with(httpBasic("clerk", "clerk")))
                 .andExpect(status().isOk());
 
-        verify(claimService).changeStatus(1L, ClaimStatus.IN_REVIEW);
+        verify(claimService).changeStatus(id(1), ClaimStatus.IN_REVIEW);
     }
 
     @Test
     void customerMayReportClaim() throws Exception {
         String body = """
-                {"policyId": 1, "occurredOn": "%s", "customerNumber": "K-1",
+                {"policyId": "00000000-0000-7000-8000-000000000001", "occurredOn": "%s", "customerNumber": "K-1",
                  "claimType": "AUTO", "amount": 100.00}
                 """.formatted(LocalDate.now().minusDays(1));
         when(claimService.createClaim(any())).thenReturn(claimDetails());
@@ -127,8 +128,8 @@ class ApiAuthorizationTest {
 
     private static ClaimDetails claimDetails() {
         LocalDate lossDate = LocalDate.now().minusDays(1);
-        Claim claim = Claim.create(1L, lossDate, ClaimType.AUTO, null, new BigDecimal("100.00"));
-        PolicySnapshot policy = new PolicySnapshot(1L, 2L, "K-1", "Test Customer", 3L,
+        Claim claim = Claim.create(id(1), lossDate, ClaimType.AUTO, null, new BigDecimal("100.00"));
+        PolicySnapshot policy = new PolicySnapshot(id(1), id(2), "K-1", "Test Customer", id(3),
                 lossDate.minusMonths(1), lossDate.plusMonths(1), Money.eur(new BigDecimal("1000.00")), null);
         return new ClaimDetails(claim, policy);
     }
@@ -143,13 +144,13 @@ class ApiAuthorizationTest {
 
     @Test
     void onlyAdminMayExecutePayouts() throws Exception {
-        mockMvc.perform(post("/api/payouts/1/pay").with(httpBasic("clerk", "clerk")))
+        mockMvc.perform(post("/api/payouts/00000000-0000-7000-8000-000000000001/pay").with(httpBasic("clerk", "clerk")))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(billingService);
 
-        mockMvc.perform(post("/api/payouts/1/pay").with(httpBasic("admin", "admin")))
+        mockMvc.perform(post("/api/payouts/00000000-0000-7000-8000-000000000001/pay").with(httpBasic("admin", "admin")))
                 .andExpect(status().isOk());
-        verify(billingService).markPaid(1L);
+        verify(billingService).markPaid(id(1));
     }
 
     @Test

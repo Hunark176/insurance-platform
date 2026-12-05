@@ -5,8 +5,8 @@
 -- (psql --single-transaction): if loading the demo data fails, the TRUNCATE is
 -- rolled back as well and the existing data stays untouched.
 --
--- Schema and Flyway history are not touched. Identity counters restart, so
--- the demo data gets the same ids as after the first deployment.
+-- Schema and Flyway history are not touched. The reloaded demo data gets new
+-- ids (UUIDv7, assigned by the database default).
 
 truncate table
     claims,
@@ -20,4 +20,4 @@ truncate table
     event_publication,
     event_publication_archive,
     idempotency_records
-restart identity cascade;
+cascade;

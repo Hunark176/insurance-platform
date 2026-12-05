@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Implements customer use cases and exposes customer summaries to collaborating modules.
@@ -69,7 +70,7 @@ public class CustomerService implements CustomerApi {
      */
     @Override
     @Transactional(readOnly = true)
-    public CustomerSummary findById(Long id) {
+    public CustomerSummary findById(UUID id) {
         return mapper.toSummary(repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Customer", id)));
     }
 
@@ -81,7 +82,7 @@ public class CustomerService implements CustomerApi {
      */
     @Override
     @Transactional(readOnly = true)
-    public List<CustomerSummary> findByIds(Collection<Long> ids) {
+    public List<CustomerSummary> findByIds(Collection<UUID> ids) {
         if (ids.isEmpty()) {
             return List.of();
         }
@@ -110,7 +111,7 @@ public class CustomerService implements CustomerApi {
      */
     @Override
     @Transactional(readOnly = true)
-    public boolean exists(Long id) {
+    public boolean exists(UUID id) {
         return repository.existsById(id);
     }
 }

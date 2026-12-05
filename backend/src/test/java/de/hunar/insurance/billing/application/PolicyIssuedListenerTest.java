@@ -1,5 +1,6 @@
 package de.hunar.insurance.billing.application;
 
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.audit.AuditTrailApi;
 import de.hunar.insurance.billing.domain.Invoice;
 import de.hunar.insurance.billing.domain.InvoiceRepository;
@@ -23,27 +24,27 @@ class PolicyIssuedListenerTest {
 
     @Test
     void createsInvoiceAndAuditsItsGeneratedId() {
-        when(repository.existsByPolicyId(11L)).thenReturn(false);
+        when(repository.existsByPolicyId(id(11))).thenReturn(false);
         when(repository.save(any())).thenAnswer(invocation -> {
             Invoice invoice = invocation.getArgument(0);
-            ReflectionTestUtils.setField(invoice, "id", 101L);
+            ReflectionTestUtils.setField(invoice, "id", id(101));
             return invoice;
         });
 
         listener.onPolicyIssued(new PolicyIssuedEvent(
-                11L, 7L, Money.eur(new BigDecimal("125.00"))));
+                id(11), id(7), Money.eur(new BigDecimal("125.00"))));
 
         verify(repository).save(any());
         verify(auditTrail).record(
-                "CREATED", "INVOICE", "101", "policyId=11", null);
+                "CREATED", "INVOICE", id(101).toString(), "policyId=" + id(11), null);
     }
 
     @Test
     void ignoresDuplicateEvent() {
-        when(repository.existsByPolicyId(11L)).thenReturn(true);
+        when(repository.existsByPolicyId(id(11))).thenReturn(true);
 
         listener.onPolicyIssued(new PolicyIssuedEvent(
-                11L, 7L, Money.eur(new BigDecimal("125.00"))));
+                id(11), id(7), Money.eur(new BigDecimal("125.00"))));
 
         verify(repository, never()).save(any());
         verify(auditTrail, never()).record(any(), any(), any(), any(), any());

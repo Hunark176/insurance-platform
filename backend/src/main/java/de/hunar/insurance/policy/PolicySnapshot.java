@@ -4,6 +4,7 @@ import de.hunar.insurance.shared.domain.Money;
 
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Immutable policy information shared with another module.
@@ -20,11 +21,11 @@ import java.util.Optional;
  *                             if only the per-loss limit applies
  */
 public record PolicySnapshot(
-        Long id,
-        Long customerId,
+        UUID id,
+        UUID customerId,
         String customerNumber,
         String customerName,
-        Long productId,
+        UUID productId,
         LocalDate validFrom,
         LocalDate validTo,
         Money coverageLimit,

@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/useAuth'
 import type { Claim, ClaimType } from '@/types/claim'
 import type { Policy } from '@/types/policy'
 import { todayIso } from '@/utils/dates'
+import { shortId } from '@/utils/ids'
 import { randomId } from '@/utils/ids'
 
 interface ReportClaimDialogProps {
@@ -49,7 +50,7 @@ export function ReportClaimDialog({ open, onClose, onReported }: ReportClaimDial
           (policy) => customerNumber === null || policy.customerNumber === customerNumber,
         )
         setPolicies(selectable)
-        setPolicyId(selectable[0] ? String(selectable[0].id) : '')
+        setPolicyId(selectable[0] ? selectable[0].id : '')
       })
       .catch((loadError: unknown) => {
         if (active) setError(describeApiError(loadError))
@@ -63,7 +64,7 @@ export function ReportClaimDialog({ open, onClose, onReported }: ReportClaimDial
     return null
   }
 
-  const selectedPolicy = policies.find((policy) => String(policy.id) === policyId)
+  const selectedPolicy = policies.find((policy) => policy.id === policyId)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -141,7 +142,7 @@ export function ReportClaimDialog({ open, onClose, onReported }: ReportClaimDial
             {policies.length === 0 && <option value="">Keine Police verfügbar</option>}
             {policies.map((policy) => (
               <option key={policy.id} value={policy.id}>
-                #{policy.id} · {policy.productName} · {policy.customerName}
+                #{shortId(policy.id)} · {policy.productName} · {policy.customerName}
               </option>
             ))}
           </select>

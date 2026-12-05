@@ -6,17 +6,18 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Instant;
+import java.util.UUID;
 
 @Schema(description = "Antwortdaten eines Schadenfalls")
 public record ClaimResponse(
 
         @Schema(
                 description = "Eindeutige ID des Claims",
-                example = "1"
+                example = "01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71"
         )
-        Long id,
+        UUID id,
 
-        Long policyId,
+        UUID policyId,
 
         @Schema(
                 description = "Kundennummer",

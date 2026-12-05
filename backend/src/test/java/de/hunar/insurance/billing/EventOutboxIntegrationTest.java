@@ -1,5 +1,7 @@
 package de.hunar.insurance.billing;
 
+import java.util.UUID;
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.audit.AuditContext;
 import de.hunar.insurance.billing.domain.PayoutRepository;
 import de.hunar.insurance.claim.events.ClaimApprovedEvent;
@@ -61,7 +63,7 @@ class EventOutboxIntegrationTest {
 
     @Test
     void approvedClaimIsStoredInTheOutboxAndCompletedByTheBillingListener() {
-        long claimId = 9_100_001L;
+        UUID claimId = id(9_100_001);
 
         publishInTransaction(approvalOf(claimId));
 
@@ -75,7 +77,7 @@ class EventOutboxIntegrationTest {
 
     @Test
     void failedListenerStaysIncompleteAndIsDeliveredOnRetry() {
-        long claimId = 9_100_002L;
+        UUID claimId = id(9_100_002);
         flakyListener.setFailing(true);
 
         publishInTransaction(approvalOf(claimId));
@@ -100,8 +102,8 @@ class EventOutboxIntegrationTest {
         assertThat(publications("FlakyListener", claimId, false)).isZero();
     }
 
-    private static ClaimApprovedEvent approvalOf(long claimId) {
-        return new ClaimApprovedEvent(claimId, 1L, Money.eur(new BigDecimal("123.45")),
+    private static ClaimApprovedEvent approvalOf(UUID claimId) {
+        return new ClaimApprovedEvent(claimId, id(1), Money.eur(new BigDecimal("123.45")),
                 new AuditContext("clerk", "test-request"));
     }
 
@@ -109,13 +111,13 @@ class EventOutboxIntegrationTest {
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> publisher.publishEvent(event));
     }
 
-    private int publications(String listener, long claimId, boolean completed) {
+    private int publications(String listener, UUID claimId, boolean completed) {
         return jdbcTemplate.queryForObject("""
                         select count(*) from event_publication
                         where listener_id like ? and serialized_event like ?
                           and completion_date is %s null
                         """.formatted(completed ? "not" : ""),
-                Integer.class, "%" + listener + "%", "%\"claimId\":" + claimId + "%");
+                Integer.class, "%" + listener + "%", "%\"claimId\":\"" + claimId + "\"%");
     }
 
     /**
@@ -127,7 +129,7 @@ class EventOutboxIntegrationTest {
     static class FlakyListener {
         private final AtomicBoolean failing = new AtomicBoolean();
         private final AtomicInteger attempts = new AtomicInteger();
-        private final List<Long> handledClaimIds = new CopyOnWriteArrayList<>();
+        private final List<UUID> handledClaimIds = new CopyOnWriteArrayList<>();
 
         @ApplicationModuleListener
         void on(ClaimApprovedEvent event) {
@@ -142,7 +144,7 @@ class EventOutboxIntegrationTest {
             failing.set(value);
         }
 
-        public List<Long> handledClaimIds() {
+        public List<UUID> handledClaimIds() {
             return List.copyOf(handledClaimIds);
         }
 

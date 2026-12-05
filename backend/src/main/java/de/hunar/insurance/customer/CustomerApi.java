@@ -2,6 +2,7 @@ package de.hunar.insurance.customer;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Public customer-module contract for other application modules.
@@ -16,16 +17,16 @@ public interface CustomerApi {
      * @return customer details needed by other modules
      * @throws de.hunar.insurance.shared.web.ResourceNotFoundException if the customer does not exist
      */
-    CustomerSummary findById(Long customerId);
+    CustomerSummary findById(UUID customerId);
 
     /**
      * Loads several customers with a single query; use this instead of calling
-     * {@link #findById(Long)} in a loop.
+     * {@link #findById(UUID)} in a loop.
      *
      * @param customerIds customer identifiers; duplicates are allowed
      * @return summaries for the customers found; unknown identifiers are omitted
      */
-    List<CustomerSummary> findByIds(Collection<Long> customerIds);
+    List<CustomerSummary> findByIds(Collection<UUID> customerIds);
 
     /**
      * Finds a customer by the externally visible customer number.
@@ -42,5 +43,5 @@ public interface CustomerApi {
      * @param customerId customer identifier
      * @return {@code true} when a customer with this identifier exists
      */
-    boolean exists(Long customerId);
+    boolean exists(UUID customerId);
 }

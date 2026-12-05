@@ -16,7 +16,7 @@ export function useClaims() {
   const [claims, setClaims] = useState<Claim[]>([])
   const [message, setMessage] = useState<Notice | null>(null)
   const [loading, setLoading] = useState(false)
-  const [updatingId, setUpdatingId] = useState<number | null>(null)
+  const [updatingId, setUpdatingId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
   const [totalClaims, setTotalClaims] = useState(0)
@@ -41,7 +41,7 @@ export function useClaims() {
     }
   }, [page])
 
-  const handleStatusChange = useCallback(async (id: number, newStatus: ClaimStatus) => {
+  const handleStatusChange = useCallback(async (id: string, newStatus: ClaimStatus) => {
     setUpdatingId(id)
     setMessage(null)
     try {
@@ -91,7 +91,7 @@ export function useClaims() {
         claim.customerName.toLowerCase().includes(searchValue) ||
         claim.customerNumber.toLowerCase().includes(searchValue) ||
         claim.claimType.toLowerCase().includes(searchValue) ||
-        claim.id.toString().includes(searchValue)
+        claim.id.toLowerCase().includes(searchValue)
       )
     })
     .sort((a, b) => {

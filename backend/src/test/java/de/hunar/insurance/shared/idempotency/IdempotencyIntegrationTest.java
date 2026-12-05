@@ -54,7 +54,7 @@ class IdempotencyIntegrationTest {
     @Autowired
     private PolicyRepository policyRepository;
 
-    private Long policyId;
+    private UUID policyId;
     private String customerNumber;
 
     @BeforeEach
@@ -64,13 +64,13 @@ class IdempotencyIntegrationTest {
         jdbcTemplate.update(
                 "insert into customers (customer_number, display_name, email, active) values (?, ?, ?, true)",
                 customerNumber, "Idempotency Test", suffix + "@example.test");
-        Long customerId = jdbcTemplate.queryForObject(
-                "select id from customers where customer_number = ?", Long.class, customerNumber);
+        UUID customerId = jdbcTemplate.queryForObject(
+                "select id from customers where customer_number = ?", UUID.class, customerNumber);
         jdbcTemplate.update(
                 "insert into products (code, name, coverage_limit, premium, active) values (?, ?, ?, ?, true)",
                 "IDEM-" + suffix, "Test Product", new BigDecimal("100000.00"), new BigDecimal("10.00"));
-        Long productId = jdbcTemplate.queryForObject(
-                "select id from products where code = ?", Long.class, "IDEM-" + suffix);
+        UUID productId = jdbcTemplate.queryForObject(
+                "select id from products where code = ?", UUID.class, "IDEM-" + suffix);
         policyId = policyRepository.save(new Policy(customerId, productId, LocalDate.now().minusDays(10),
                 LocalDate.now().plusYears(1), new BigDecimal("100000.00"), new BigDecimal("10.00"))).getId();
     }
@@ -171,7 +171,7 @@ class IdempotencyIntegrationTest {
 
     private MockHttpServletRequestBuilder reportClaim(String key, String amount, String user) {
         String body = """
-                {"policyId": %d, "occurredOn": "%s", "customerNumber": "%s",
+                {"policyId": "%s", "occurredOn": "%s", "customerNumber": "%s",
                  "claimType": "AUTO", "description": "Idempotency test", "amount": %s}
                 """.formatted(policyId, LocalDate.now().minusDays(1), customerNumber, amount);
         MockHttpServletRequestBuilder request = post("/api/claims")
@@ -181,9 +181,9 @@ class IdempotencyIntegrationTest {
         return key == null ? request : request.header(IdempotencyFilter.HEADER, key);
     }
 
-    private long claimId(MvcResult result) throws Exception {
+    private UUID claimId(MvcResult result) throws Exception {
         JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
-        return json.get("id").asLong();
+        return UUID.fromString(json.get("id").asText());
     }
 
     private int claimsOfPolicy() {

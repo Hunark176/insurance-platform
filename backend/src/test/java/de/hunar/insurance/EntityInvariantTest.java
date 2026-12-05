@@ -1,5 +1,6 @@
 package de.hunar.insurance;
 
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.billing.domain.Invoice;
 import de.hunar.insurance.billing.domain.InvoiceStatus;
 import de.hunar.insurance.billing.domain.Payout;
@@ -46,12 +47,12 @@ class EntityInvariantTest {
         assertThat(validator.validate(new Customer("C-1", "Customer", "customer@example.test"))).isEmpty();
         assertThat(validator.validate(new Product("P-1", "Product",
                 new BigDecimal("1000.00"), new BigDecimal("10.00")))).isEmpty();
-        assertThat(validator.validate(new Policy(1L, 1L, validFrom, validFrom.plusYears(1),
+        assertThat(validator.validate(new Policy(id(1), id(1), validFrom, validFrom.plusYears(1),
                 new BigDecimal("1000.00"), new BigDecimal("10.00")))).isEmpty();
-        assertThat(validator.validate(Claim.create(1L, validFrom, ClaimType.AUTO,
+        assertThat(validator.validate(Claim.create(id(1), validFrom, ClaimType.AUTO,
                 "Damage", new BigDecimal("10.00")))).isEmpty();
-        assertThat(validator.validate(Invoice.create(1L, 1L, Money.eur(BigDecimal.ZERO)))).isEmpty();
-        assertThat(validator.validate(Payout.create(1L, 1L, Money.eur(new BigDecimal("10.00"))))).isEmpty();
+        assertThat(validator.validate(Invoice.create(id(1), id(1), Money.eur(BigDecimal.ZERO)))).isEmpty();
+        assertThat(validator.validate(Payout.create(id(1), id(1), Money.eur(new BigDecimal("10.00"))))).isEmpty();
     }
 
     @Test
@@ -74,25 +75,25 @@ class EntityInvariantTest {
                 new BigDecimal("-0.01")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("premium");
-        assertThatThrownBy(() -> Invoice.create(0L, 1L, Money.eur(BigDecimal.ONE)))
-                .isInstanceOf(IllegalArgumentException.class)
+        assertThatThrownBy(() -> Invoice.create(null, id(1), Money.eur(BigDecimal.ONE)))
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("policyId");
-        assertThatThrownBy(() -> Payout.create(1L, 1L, Money.eur(BigDecimal.ZERO)))
+        assertThatThrownBy(() -> Payout.create(id(1), id(1), Money.eur(BigDecimal.ZERO)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("amount");
     }
 
     @Test
     void paymentStateChangesAreOneWay() {
-        Payout payout = Payout.create(1L, 1L, Money.eur(new BigDecimal("10.00")));
+        Payout payout = Payout.create(id(1), id(1), Money.eur(new BigDecimal("10.00")));
 
         payout.markPaid();
 
         assertThat(payout.getStatus()).isEqualTo(PayoutStatus.EXECUTED);
         assertThatThrownBy(payout::markPaid).isInstanceOf(DomainException.class);
-        assertThat(Invoice.create(1L, 1L, Money.eur(BigDecimal.ZERO)).getStatus())
+        assertThat(Invoice.create(id(1), id(1), Money.eur(BigDecimal.ZERO)).getStatus())
                 .isEqualTo(InvoiceStatus.OPEN);
-        assertThat(new Policy(1L, 1L, LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1),
+        assertThat(new Policy(id(1), id(1), LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1),
                 BigDecimal.ONE, BigDecimal.ZERO).getStatus()).isEqualTo(PolicyStatus.ACTIVE);
     }
 }

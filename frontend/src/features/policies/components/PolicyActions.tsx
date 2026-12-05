@@ -7,7 +7,7 @@ interface PolicyActionsProps {
   policy: Policy
   cancelling: boolean
   /** Resolves to true when the cancellation succeeded. */
-  onCancel: (id: number, effectiveOn: string) => Promise<boolean>
+  onCancel: (id: string, effectiveOn: string) => Promise<boolean>
   onLoginRequired: () => void
 }
 

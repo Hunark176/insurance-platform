@@ -1,7 +1,8 @@
 package de.hunar.insurance.billing.domain;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.UUID;
 
-public interface PayoutRepository extends JpaRepository<Payout, Long> {
-    boolean existsByClaimId(Long claimId);
+public interface PayoutRepository extends JpaRepository<Payout, UUID> {
+    boolean existsByClaimId(UUID claimId);
 }

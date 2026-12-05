@@ -217,9 +217,9 @@ Logs (eine JSON-Zeile pro Eintrag).
 
 ```text
 GET   /api/claims?page=0&size=20
-GET   /api/claims?page=0&size=20&policyId=12345
-PATCH /api/claims/4712/status?newStatus=IN_REVIEW
-POST  /api/policies/12/cancel?effectiveOn=2026-12-31
+GET   /api/claims?page=0&size=20&policyId=00000000-0000-7000-8000-000000000001
+PATCH /api/claims/{id}/status?newStatus=IN_REVIEW
+POST  /api/policies/{id}/cancel?effectiveOn=2026-12-31
 GET   /api/credit-notes?page=0&size=20
 ```
 

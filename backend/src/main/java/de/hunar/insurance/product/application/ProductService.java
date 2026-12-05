@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Implements product catalog use cases and supplies product summaries to other modules.
@@ -60,7 +61,7 @@ public class ProductService implements ProductApi {
      */
     @Override
     @Transactional(readOnly = true)
-    public ProductSummary findById(Long id) {
+    public ProductSummary findById(UUID id) {
         return mapper.toSummary(repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Product", id)));
     }
 
@@ -72,7 +73,7 @@ public class ProductService implements ProductApi {
      */
     @Override
     @Transactional(readOnly = true)
-    public List<ProductSummary> findByIds(Collection<Long> ids) {
+    public List<ProductSummary> findByIds(Collection<UUID> ids) {
         if (ids.isEmpty()) {
             return List.of();
         }
@@ -86,5 +87,5 @@ public class ProductService implements ProductApi {
      */
     @Override
     @Transactional(readOnly = true)
-    public boolean exists(Long id) { return repository.existsById(id); }
+    public boolean exists(UUID id) { return repository.existsById(id); }
 }

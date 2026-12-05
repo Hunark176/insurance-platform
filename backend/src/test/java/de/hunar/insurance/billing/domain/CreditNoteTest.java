@@ -1,5 +1,6 @@
 package de.hunar.insurance.billing.domain;
 
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.shared.domain.Money;
 import org.junit.jupiter.api.Test;
 
@@ -57,6 +58,6 @@ class CreditNoteTest {
     }
 
     private static Optional<CreditNote> credit(String premium, LocalDate cancelledOn) {
-        return CreditNote.forCancellation(1L, 2L, Money.eur(new BigDecimal(premium)), START, END, cancelledOn, NOW);
+        return CreditNote.forCancellation(id(1), id(2), Money.eur(new BigDecimal(premium)), START, END, cancelledOn, NOW);
     }
 }

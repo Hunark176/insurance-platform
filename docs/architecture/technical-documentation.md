@@ -120,17 +120,17 @@ Synchrone Abhängigkeiten: `underwriting → customer, product`;
 
 ```java
 // PolicyApi – genutzt von claim
-PolicySnapshot getSnapshot(Long policyId);
-List<PolicySnapshot> getSnapshots(Collection<Long> policyIds);   // Batch, eine Abfrage
-boolean isCoveredOn(Long policyId, LocalDate lossDate);          // Schadenereignisprinzip
-PolicySnapshot lockForClaimApproval(Long policyId);              // SELECT … FOR UPDATE
+PolicySnapshot getSnapshot(UUID policyId);
+List<PolicySnapshot> getSnapshots(Collection<UUID> policyIds);   // Batch, eine Abfrage
+boolean isCoveredOn(UUID policyId, LocalDate lossDate);          // Schadenereignisprinzip
+PolicySnapshot lockForClaimApproval(UUID policyId);              // SELECT … FOR UPDATE
 
 // CustomerApi / ProductApi – genutzt von policy und underwriting
-CustomerSummary findById(Long id);   List<CustomerSummary> findByIds(Collection<Long> ids);
-ProductSummary  findById(Long id);   List<ProductSummary>  findByIds(Collection<Long> ids);
+CustomerSummary findById(UUID id);   List<CustomerSummary> findByIds(Collection<UUID> ids);
+ProductSummary  findById(UUID id);   List<ProductSummary>  findByIds(Collection<UUID> ids);
 
 // UnderwritingApi
-boolean canIssue(Long customerId, Long productId);
+boolean canIssue(UUID customerId, UUID productId);
 ```
 
 Modulgrenzen transportieren unveränderliche Snapshots und Summaries, keine
@@ -325,6 +325,7 @@ Geldbeträge sind `numeric` mit zwei Nachkommastellen bzw. `Money`.
 | V16       | Jahreshöchstleistung für Produkte und Policen, Index für die Summenabfrage     |
 | V17       | `idempotency_records` für den Idempotency-Key                                  |
 | V18       | `credit_notes` für anteilige Prämiengutschriften                               |
+| V19       | Alle Identifikatoren als UUIDv7; bestehende Daten werden umgewandelt           |
 
 Angewandte Migrationen werden nie geändert; neue Änderungen bekommen eine neue
 Version. `PostgresPersistenceIntegrationTest` führt alle Migrationen gegen

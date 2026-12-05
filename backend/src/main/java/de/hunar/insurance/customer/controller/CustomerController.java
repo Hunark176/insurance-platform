@@ -14,7 +14,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
+import java.util.UUID;
 
 /**
  * Exposes public customer creation and lookup operations.
@@ -63,7 +63,7 @@ public class CustomerController {
      * @return customer identity and a null email field
      */
     @GetMapping("/{id}")
-    public CustomerResponse findById(@PathVariable Long id) {
+    public CustomerResponse findById(@PathVariable UUID id) {
         var summary = service.findById(id);
         return new CustomerResponse(summary.id(), summary.customerNumber(), summary.displayName(), null, true);
     }

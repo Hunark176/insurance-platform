@@ -1,9 +1,8 @@
 package de.hunar.insurance.shared.idempotency;
 
+import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -12,6 +11,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Stored outcome of a request sent with an {@code Idempotency-Key}.
@@ -29,8 +29,8 @@ public class IdempotencyRecord {
     public static final int MAX_BODY_LENGTH = 1_000_000;
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedUuidV7
+    private UUID id;
 
     /** User, method, path and key; unique so concurrent first requests cannot both run. */
     @Column(name = "scope_key", nullable = false, unique = true, length = 400)
