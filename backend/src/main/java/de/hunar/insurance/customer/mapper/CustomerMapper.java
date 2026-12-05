@@ -26,6 +26,6 @@ public class CustomerMapper {
 
     /** Public single lookup: only the data other modules may see, so no email address. */
     public CustomerResponse toPublicResponse(CustomerSummary summary) {
-        return new CustomerResponse(summary.id(), summary.customerNumber(), summary.displayName(), null, true);
+        return new CustomerResponse(summary.id(), summary.customerNumber(), summary.displayName(), null, summary.active());
     }
 }

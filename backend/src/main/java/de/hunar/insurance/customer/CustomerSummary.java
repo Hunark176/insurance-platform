@@ -9,5 +9,5 @@ import java.util.UUID;
  * @param customerNumber externally visible customer number
  * @param displayName customer name suitable for display
  */
-public record CustomerSummary(UUID id, String customerNumber, String displayName) {
+public record CustomerSummary(UUID id, String customerNumber, String displayName, boolean active) {
 }

@@ -110,6 +110,7 @@ public class CustomerService implements CustomerApi {
     }
 
     private static CustomerSummary summary(Customer customer) {
-        return new CustomerSummary(customer.getId(), customer.getCustomerNumber(), customer.getDisplayName());
+        return new CustomerSummary(customer.getId(), customer.getCustomerNumber(), customer.getDisplayName(),
+                customer.isActive());
     }
 }

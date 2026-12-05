@@ -56,7 +56,7 @@ class PolicyControllerSecurityTest {
         Policy policy = new Policy(id(2), id(3), LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1),
                 BigDecimal.TEN, BigDecimal.ONE);
         ReflectionTestUtils.setField(policy, "id", id(1));
-        PolicyDetails details = new PolicyDetails(policy, new CustomerSummary(id(2), "C-2", "Test Customer"),
+        PolicyDetails details = new PolicyDetails(policy, new CustomerSummary(id(2), "C-2", "Test Customer", true),
                 new ProductSummary(id(3), "P-3", "Test Product", BigDecimal.TEN, BigDecimal.ONE, true, null));
         when(policyService.findPage(any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(details), PageRequest.of(0, 20), 1));
