@@ -4,7 +4,6 @@ import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import de.hunar.insurance.policy.PolicyYear;
 import de.hunar.insurance.shared.domain.DomainException;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
@@ -38,11 +37,8 @@ public class Policy {
     @Column(name = "product_id", nullable = false)
     private UUID productId;
     @NotNull
-    @Column(name = "valid_from", nullable = false)
-    private LocalDate validFrom;
-    @NotNull
-    @Column(name = "valid_to", nullable = false)
-    private LocalDate validTo;
+    @Embedded
+    private CoveragePeriod term;
     @NotNull
     @DecimalMin("0.01")
     @Digits(integer = 17, fraction = 2)
@@ -105,11 +101,7 @@ public class Policy {
                   BigDecimal coverageLimit, BigDecimal premium, BigDecimal annualAggregateLimit) {
         this.customerId = Objects.requireNonNull(customerId, "customerId must not be null");
         this.productId = Objects.requireNonNull(productId, "productId must not be null");
-        this.validFrom = Objects.requireNonNull(validFrom, "validFrom must not be null");
-        this.validTo = Objects.requireNonNull(validTo, "validTo must not be null");
-        if (!validTo.isAfter(validFrom)) {
-            throw new IllegalArgumentException("validTo must be after validFrom");
-        }
+        this.term = new CoveragePeriod(validFrom, validTo);
         this.coverageLimit = requireAmount(coverageLimit, "coverageLimit", true);
         this.premium = requireAmount(premium, "premium", false);
         if (annualAggregateLimit != null) {
@@ -123,6 +115,33 @@ public class Policy {
     }
 
     /**
+     * Issues a new policy under the current conditions of a product.
+     *
+     * @param customerId customer receiving the coverage
+     * @param productId product the conditions belong to
+     * @param term term of the policy
+     * @param terms product conditions to copy into the policy
+     * @return a new, unsaved, active policy
+     * @throws IllegalArgumentException if identifiers or monetary values are invalid
+     */
+    public static Policy issue(UUID customerId, UUID productId, CoveragePeriod term, ProductTerms terms) {
+        Objects.requireNonNull(term, "term must not be null");
+        Objects.requireNonNull(terms, "terms must not be null");
+        return new Policy(customerId, productId, term.validFrom(), term.validTo(), terms.coverageLimit(),
+                terms.premium(), terms.annualAggregateLimit());
+    }
+
+    /** @return first day of the term */
+    public LocalDate getValidFrom() {
+        return term.validFrom();
+    }
+
+    /** @return last day of the term (inclusive) */
+    public LocalDate getValidTo() {
+        return term.validTo();
+    }
+
+    /**
      * Returns the policy year that contains the given date. Policy years start on the
      * anniversary of {@link #getValidFrom()}; a leap-day start falls back to 28 February.
      *
@@ -131,17 +150,7 @@ public class Policy {
      * @throws IllegalArgumentException if the date lies before the start of the term
      */
     public PolicyYear policyYearOf(LocalDate date) {
-        return PolicyYear.containing(validFrom, date);
-    }
-
-    /**
-     * Reports whether this policy has a valid, non-empty coverage term.
-     *
-     * @return {@code true} when both dates are present and {@code validTo} is after {@code validFrom}
-     */
-    @AssertTrue(message = "validTo must be after validFrom")
-    public boolean isValidTerm() {
-        return validFrom != null && validTo != null && validTo.isAfter(validFrom);
+        return PolicyYear.containing(getValidFrom(), date);
     }
 
     /**
@@ -167,7 +176,7 @@ public class Policy {
         if (effectiveOn.isBefore(today)) {
             throw new DomainException("A policy cannot be cancelled retroactively");
         }
-        if (effectiveOn.isAfter(validTo)) {
+        if (effectiveOn.isAfter(getValidTo())) {
             throw new DomainException("The cancellation date must not be after the end of the policy term");
         }
         status = PolicyStatus.CANCELLED;
@@ -181,7 +190,7 @@ public class Policy {
      * @return last covered day (inclusive)
      */
     public LocalDate getCoverageEndsOn() {
-        return cancelledOn != null && cancelledOn.isBefore(validTo) ? cancelledOn : validTo;
+        return cancelledOn != null && cancelledOn.isBefore(getValidTo()) ? cancelledOn : getValidTo();
     }
 
     /**
@@ -195,7 +204,7 @@ public class Policy {
      */
     public boolean covers(LocalDate lossDate) {
         Objects.requireNonNull(lossDate, "lossDate must not be null");
-        return !lossDate.isBefore(validFrom) && !lossDate.isAfter(getCoverageEndsOn());
+        return !lossDate.isBefore(getValidFrom()) && !lossDate.isAfter(getCoverageEndsOn());
     }
 
     private static BigDecimal requireAmount(BigDecimal value, String field, boolean mustBePositive) {
