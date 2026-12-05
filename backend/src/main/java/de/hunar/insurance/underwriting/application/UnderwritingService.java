@@ -4,9 +4,6 @@ import de.hunar.insurance.customer.CustomerApi;
 import de.hunar.insurance.product.ProductApi;
 import de.hunar.insurance.underwriting.UnderwritingApi;
 import de.hunar.insurance.underwriting.domain.UnderwritingDecision;
-import de.hunar.insurance.underwriting.dto.UnderwritingCheckRequest;
-import de.hunar.insurance.underwriting.dto.UnderwritingCheckResponse;
-import de.hunar.insurance.underwriting.mapper.UnderwritingMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,7 +18,6 @@ import java.util.UUID;
 public class UnderwritingService implements UnderwritingApi {
     private final CustomerApi customerApi;
     private final ProductApi productApi;
-    private final UnderwritingMapper mapper;
 
     /**
      * Applies the current underwriting rule: the customer must exist and the product must be active.
@@ -41,16 +37,17 @@ public class UnderwritingService implements UnderwritingApi {
     }
 
     /**
-     * Evaluates a user-facing underwriting request and returns an explanatory result.
+     * Evaluates eligibility and returns an explanatory decision.
      *
-     * @param request customer and product identifiers to evaluate
+     * @param customerId customer to evaluate
+     * @param productId product to evaluate
      * @return eligibility result with a human-readable reason
      */
-    public UnderwritingCheckResponse check(UnderwritingCheckRequest request) {
-        boolean eligible = canIssue(request.customerId(), request.productId());
+    public UnderwritingDecision check(UUID customerId, UUID productId) {
+        boolean eligible = canIssue(customerId, productId);
         log.info("Underwriting check completed: customerId={} productId={} eligible={}",
-                request.customerId(), request.productId(), eligible);
-        return mapper.toResponse(new UnderwritingDecision(request.customerId(), request.productId(), eligible,
-                eligible ? "Eligible for issue" : "Customer or product is not eligible"));
+                customerId, productId, eligible);
+        return new UnderwritingDecision(customerId, productId, eligible,
+                eligible ? "Eligible for issue" : "Customer or product is not eligible");
     }
 }

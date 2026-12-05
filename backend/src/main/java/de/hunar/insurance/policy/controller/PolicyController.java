@@ -3,6 +3,7 @@ package de.hunar.insurance.policy.controller;
 import de.hunar.insurance.policy.application.PolicyService;
 import de.hunar.insurance.policy.dto.IssuePolicyRequest;
 import de.hunar.insurance.policy.dto.PolicyResponse;
+import de.hunar.insurance.policy.mapper.PolicyMapper;
 import de.hunar.insurance.shared.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,6 +30,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PolicyController {
     private final PolicyService service;
+    private final PolicyMapper mapper;
 
     /**
      * Lists policies page by page, ordered by identifier.
@@ -42,7 +44,7 @@ public class PolicyController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
     ) {
-        return service.findPage(PageRequest.of(page, size, Sort.by("id")));
+        return mapper.toPageResponse(service.findPage(PageRequest.of(page, size, Sort.by("id"))));
     }
 
     /**
@@ -54,7 +56,7 @@ public class PolicyController {
     @PreAuthorize("hasAnyRole('CLERK', 'ADMIN')")
     @SecurityRequirement(name = "basicAuth")
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
-    public PolicyResponse issue(@Valid @RequestBody IssuePolicyRequest request) { return service.issue(request); }
+    public PolicyResponse issue(@Valid @RequestBody IssuePolicyRequest request) { return mapper.toResponse(service.issue(mapper.toCommand(request))); }
     /**
      * Retrieves a policy by identifier.
      *
@@ -62,7 +64,7 @@ public class PolicyController {
      * @return the requested policy
      */
     @GetMapping("/{id}")
-    public PolicyResponse find(@PathVariable UUID id) { return service.findByIdResponse(id); }
+    public PolicyResponse find(@PathVariable UUID id) { return mapper.toResponse(service.findDetails(id)); }
     /**
      * Cancels an active policy; losses up to the effective date stay covered.
      *
@@ -81,6 +83,6 @@ public class PolicyController {
             @Parameter(description = "Letzter gedeckter Tag (Standard: heute)", example = "2026-12-31")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate effectiveOn
     ) {
-        return service.cancel(id, effectiveOn);
+        return mapper.toResponse(service.cancel(id, effectiveOn));
     }
 }

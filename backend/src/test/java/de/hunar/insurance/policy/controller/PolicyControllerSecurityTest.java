@@ -2,8 +2,16 @@ package de.hunar.insurance.policy.controller;
 
 import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.policy.application.PolicyService;
-import de.hunar.insurance.policy.dto.PolicyResponse;
-import de.hunar.insurance.shared.web.PageResponse;
+import de.hunar.insurance.customer.CustomerSummary;
+import de.hunar.insurance.policy.application.PolicyDetails;
+import de.hunar.insurance.policy.domain.Policy;
+import de.hunar.insurance.policy.mapper.PolicyMapper;
+import de.hunar.insurance.product.ProductSummary;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.test.util.ReflectionTestUtils;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import org.springframework.data.domain.Pageable;
 import de.hunar.insurance.shared.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
@@ -23,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PolicyController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, PolicyMapper.class})
 class PolicyControllerSecurityTest {
     @Autowired
     private MockMvc mockMvc;
@@ -34,7 +42,7 @@ class PolicyControllerSecurityTest {
     @Test
     void anonymousRequestsMayReadPolicies() throws Exception {
         when(policyService.findPage(any(Pageable.class)))
-                .thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0, true, true));
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         mockMvc.perform(get("/api/policies"))
                 .andExpect(status().isOk())
@@ -45,9 +53,13 @@ class PolicyControllerSecurityTest {
     @Test
     @WithMockUser(username = "clerk", roles = "CLERK")
     void authenticatedUserMayReadAllPolicies() throws Exception {
-        when(policyService.findPage(any(Pageable.class))).thenReturn(new PageResponse<>(List.of(
-                new PolicyResponse(id(1), id(2), "C-2", "Test Customer", id(3), "Test Product",
-                        null, null, null, null, null, null, null)), 0, 20, 1, 1, true, true));
+        Policy policy = new Policy(id(2), id(3), LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1),
+                BigDecimal.TEN, BigDecimal.ONE);
+        ReflectionTestUtils.setField(policy, "id", id(1));
+        PolicyDetails details = new PolicyDetails(policy, new CustomerSummary(id(2), "C-2", "Test Customer"),
+                new ProductSummary(id(3), "P-3", "Test Product", BigDecimal.TEN, BigDecimal.ONE, true, null));
+        when(policyService.findPage(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(details), PageRequest.of(0, 20), 1));
 
         mockMvc.perform(get("/api/policies").param("page", "0").param("size", "20"))
                 .andExpect(status().isOk())

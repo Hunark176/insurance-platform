@@ -2,6 +2,7 @@ package de.hunar.insurance.billing.controller;
 
 import de.hunar.insurance.billing.application.BillingService;
 import de.hunar.insurance.billing.dto.PayoutResponse;
+import de.hunar.insurance.billing.mapper.PayoutMapper;
 import de.hunar.insurance.shared.web.PageResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.constraints.Max;
@@ -21,6 +22,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BillingController {
     private final BillingService service;
+    private final PayoutMapper mapper;
     /**
      * Lists payouts page by page, newest first.
      *
@@ -33,7 +35,8 @@ public class BillingController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
     ) {
-        return service.findPayouts(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+        return mapper.toPageResponse(
+                service.findPayouts(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"))));
     }
     /**
      * Marks a created payout as executed.
@@ -44,5 +47,5 @@ public class BillingController {
     @PreAuthorize("hasRole('ADMIN')")
     @SecurityRequirement(name = "basicAuth")
     @PostMapping("/{id}/pay")
-    public PayoutResponse markPaid(@PathVariable UUID id) { return service.markPaid(id); }
+    public PayoutResponse markPaid(@PathVariable UUID id) { return mapper.toResponse(service.markPaid(id)); }
 }
