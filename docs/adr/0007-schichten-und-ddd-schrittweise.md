@@ -36,14 +36,22 @@ controller / dto / mapper  →  application  →  domain
 | --- | --- | --- |
 | 1 | Anwendungsschicht von `claim` vom API-Format trennen, ArchUnit-Regeln | umgesetzt |
 | 2 | Dasselbe für `policy`, `billing`, `customer`, `product`, `underwriting`, `audit` | umgesetzt |
-| 3 | Taktisches DDD: Wertobjekte, Fachlogik in Aggregaten, Domain-Events | offen |
+| 3 | Taktisches DDD: Wertobjekte, Fachlogik in Aggregaten, Domain-Events | begonnen |
 | 4 | Strategisches DDD: Glossar, Context Map, Modultests mit `@ApplicationModuleTest` | offen |
-| 5 | Fachliche Lücken: Schadenart gegen Produkt prüfen, Underwriting-Regeln | offen |
+| 5 | Fachliche Lücken: Schadenart gegen Produkt prüfen, Underwriting-Regeln | begonnen |
 | 6 | Betrieb und Sicherheit: Metriken, Tracing, OIDC statt Demo-Anmeldung | offen |
 | 7 | Ports und Adapter für das erste externe System | bei Bedarf |
 
 Die Reihenfolge ab Etappe 2 ist ein Plan, keine Zusage; fachliche Lücken können
 vorgezogen werden.
+
+## Etappe 3: Stand
+
+- `policy`: Wertobjekte `CoveragePeriod` (Laufzeit) und `ProductTerms` (übernommene
+  Produktbedingungen); `Policy.issue(…)` leitet die Jahreshöchstleistung selbst ab.
+- Domain-Events veröffentlicht weiterhin der Application-Service: Die Events tragen den
+  Audit-Kontext der Anfrage, den die Domäne nicht kennen soll.
+- Offen: `claim` und `billing`.
 
 ## Konsequenzen
 
