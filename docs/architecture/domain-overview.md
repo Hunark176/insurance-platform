@@ -13,7 +13,7 @@ publishes `PolicyIssuedEvent`. `billing` consumes policy-issued and
 claim-approved events (delivered through the outbox) to create exactly one
 invoice per policy and one payout per approved claim. Customer and product data
 are exposed to collaborating modules through public APIs and summary types;
-underwriting currently checks customer existence and product activity. Audit
+underwriting currently checks that customer and product exist and are active. Audit
 records are written through the audit module contract.
 
 ## Glossary
