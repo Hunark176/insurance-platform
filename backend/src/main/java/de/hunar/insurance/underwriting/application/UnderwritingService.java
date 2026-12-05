@@ -20,7 +20,7 @@ public class UnderwritingService implements UnderwritingApi {
     private final ProductApi productApi;
 
     /**
-     * Applies the current underwriting rule: the customer must exist and the product must be active.
+     * Applies the current underwriting rule: customer and product must exist and be active.
      *
      * @param customerId customer to evaluate
      * @param productId product to evaluate
@@ -28,11 +28,11 @@ public class UnderwritingService implements UnderwritingApi {
      */
     @Override
     public boolean canIssue(UUID customerId, UUID productId) {
-        boolean customerExists = customerApi.exists(customerId);
-        boolean productActive = customerExists && productApi.findById(productId).active();
-        boolean eligible = customerExists && productActive;
-        log.debug("Policy issuance eligibility evaluated: customerId={} productId={} customerExists={} productActive={}",
-                customerId, productId, customerExists, productActive);
+        boolean customerActive = customerApi.exists(customerId) && customerApi.findById(customerId).active();
+        boolean productActive = customerActive && productApi.findById(productId).active();
+        boolean eligible = customerActive && productActive;
+        log.debug("Policy issuance eligibility evaluated: customerId={} productId={} customerActive={} productActive={}",
+                customerId, productId, customerActive, productActive);
         return eligible;
     }
 
