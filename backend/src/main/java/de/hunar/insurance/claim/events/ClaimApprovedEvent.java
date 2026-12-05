@@ -2,6 +2,7 @@ package de.hunar.insurance.claim.events;
 
 import de.hunar.insurance.shared.domain.Money;
 import de.hunar.insurance.audit.AuditContext;
+import java.util.UUID;
 
 /**
  * Published after a claim is approved so downstream modules can create a payout.
@@ -11,8 +12,8 @@ import de.hunar.insurance.audit.AuditContext;
  * @param amount approved payout amount
  * @param auditContext actor and request metadata from the approval request
  */
-public record ClaimApprovedEvent(Long claimId, Long policyId, Money amount, AuditContext auditContext) {
-    public ClaimApprovedEvent(Long claimId, Long policyId, Money amount) {
+public record ClaimApprovedEvent(UUID claimId, UUID policyId, Money amount, AuditContext auditContext) {
+    public ClaimApprovedEvent(UUID claimId, UUID policyId, Money amount) {
         this(claimId, policyId, amount, null);
     }
 }

@@ -4,6 +4,7 @@ import de.hunar.insurance.claim.domain.ClaimType;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
  * Input of the use case "report a claim". It is independent of HTTP and JSON, so any inbound
@@ -17,7 +18,7 @@ import java.time.LocalDate;
  * @param amount reported amount
  */
 public record CreateClaimCommand(
-        Long policyId,
+        UUID policyId,
         LocalDate occurredOn,
         String customerNumber,
         ClaimType claimType,

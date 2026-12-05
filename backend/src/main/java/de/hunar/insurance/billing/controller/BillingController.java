@@ -11,7 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
+import java.util.UUID;
 
 /**
  * Exposes public payout queries and payout execution for demonstration purposes.
@@ -44,5 +44,5 @@ public class BillingController {
     @PreAuthorize("hasRole('ADMIN')")
     @SecurityRequirement(name = "basicAuth")
     @PostMapping("/{id}/pay")
-    public PayoutResponse markPaid(@PathVariable Long id) { return service.markPaid(id); }
+    public PayoutResponse markPaid(@PathVariable UUID id) { return service.markPaid(id); }
 }

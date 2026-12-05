@@ -1,5 +1,6 @@
 package de.hunar.insurance.product.domain;
 
+import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -13,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 /**
  * Defines an insurance product and the default coverage limit and premium copied to new policies.
@@ -23,8 +25,8 @@ import java.math.BigDecimal;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Product {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedUuidV7
+    private UUID id;
     @NotBlank
     @Size(max = 50)
     @Column(nullable = false, unique = true, length = 50)

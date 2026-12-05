@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Provides billing read operations and controlled payout status transitions.
@@ -68,7 +69,7 @@ public class BillingService {
      * @throws de.hunar.insurance.shared.domain.DomainException if the payout is not in the {@code CREATED} state
      */
     @Transactional
-    public PayoutResponse markPaid(Long id) {
+    public PayoutResponse markPaid(UUID id) {
         var payout = payoutRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Payout", id));
         var previousStatus = payout.getStatus();

@@ -8,3 +8,11 @@ export function randomId(): string {
     return (character === 'x' ? random : (random & 0x3) | 0x8).toString(16)
   })
 }
+
+/**
+ * Short form of an id for tables and lists. The end is used because ids are UUIDv7: their
+ * beginning is a timestamp and looks alike for records created close together.
+ */
+export function shortId(id: string): string {
+  return id.slice(-8)
+}

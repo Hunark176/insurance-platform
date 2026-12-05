@@ -1,5 +1,6 @@
 package de.hunar.insurance.policy.domain;
 
+import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import de.hunar.insurance.policy.PolicyYear;
 import de.hunar.insurance.shared.domain.DomainException;
 import jakarta.persistence.*;
@@ -7,7 +8,6 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Represents coverage issued to a customer for a product over a fixed date range.
@@ -28,16 +29,14 @@ import java.util.Objects;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Policy {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedUuidV7
+    private UUID id;
     @NotNull
-    @Positive
     @Column(name = "customer_id", nullable = false)
-    private Long customerId;
+    private UUID customerId;
     @NotNull
-    @Positive
     @Column(name = "product_id", nullable = false)
-    private Long productId;
+    private UUID productId;
     @NotNull
     @Column(name = "valid_from", nullable = false)
     private LocalDate validFrom;
@@ -81,9 +80,9 @@ public class Policy {
     /**
      * Creates an active policy without an annual aggregate.
      *
-     * @see #Policy(Long, Long, LocalDate, LocalDate, BigDecimal, BigDecimal, BigDecimal)
+     * @see #Policy(UUID, UUID, LocalDate, LocalDate, BigDecimal, BigDecimal, BigDecimal)
      */
-    public Policy(Long customerId, Long productId, LocalDate validFrom, LocalDate validTo,
+    public Policy(UUID customerId, UUID productId, LocalDate validFrom, LocalDate validTo,
                   BigDecimal coverageLimit, BigDecimal premium) {
         this(customerId, productId, validFrom, validTo, coverageLimit, premium, null);
     }
@@ -102,10 +101,10 @@ public class Policy {
      * @throws IllegalArgumentException if identifiers, dates, or monetary values are invalid, or
      *                                  the annual aggregate is below the per-loss limit
      */
-    public Policy(Long customerId, Long productId, LocalDate validFrom, LocalDate validTo,
+    public Policy(UUID customerId, UUID productId, LocalDate validFrom, LocalDate validTo,
                   BigDecimal coverageLimit, BigDecimal premium, BigDecimal annualAggregateLimit) {
-        this.customerId = requirePositiveId(customerId, "customerId");
-        this.productId = requirePositiveId(productId, "productId");
+        this.customerId = Objects.requireNonNull(customerId, "customerId must not be null");
+        this.productId = Objects.requireNonNull(productId, "productId must not be null");
         this.validFrom = Objects.requireNonNull(validFrom, "validFrom must not be null");
         this.validTo = Objects.requireNonNull(validTo, "validTo must not be null");
         if (!validTo.isAfter(validFrom)) {
@@ -197,13 +196,6 @@ public class Policy {
     public boolean covers(LocalDate lossDate) {
         Objects.requireNonNull(lossDate, "lossDate must not be null");
         return !lossDate.isBefore(validFrom) && !lossDate.isAfter(getCoverageEndsOn());
-    }
-
-    private static Long requirePositiveId(Long value, String field) {
-        if (value == null || value <= 0) {
-            throw new IllegalArgumentException(field + " must be positive");
-        }
-        return value;
     }
 
     private static BigDecimal requireAmount(BigDecimal value, String field, boolean mustBePositive) {

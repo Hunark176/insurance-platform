@@ -1,6 +1,7 @@
 package de.hunar.insurance.product;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 /**
  * Product terms shared with other modules, without exposing the product entity.
@@ -13,6 +14,6 @@ import java.math.BigDecimal;
  * @param active whether the product can currently be issued
  * @param annualAggregateFactor annual aggregate as multiple of the coverage limit; {@code null} = per-loss limit only
  */
-public record ProductSummary(Long id, String code, String name, BigDecimal coverageLimit, BigDecimal premium,
+public record ProductSummary(UUID id, String code, String name, BigDecimal coverageLimit, BigDecimal premium,
                              boolean active, Integer annualAggregateFactor) {
 }

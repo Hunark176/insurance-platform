@@ -149,14 +149,13 @@
           }
         }, {
           "description" : "Optionaler Filter für die zugehörige Police",
-          "example" : 12345,
+          "example" : "01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71",
           "in" : "query",
           "name" : "policyId",
           "required" : false,
           "schema" : {
-            "type" : "integer",
-            "format" : "int64",
-            "exclusiveMinimum" : 0
+            "type" : "string",
+            "format" : "uuid"
           }
         } ],
         "responses" : {
@@ -220,13 +219,13 @@
         "operationId" : "getClaim",
         "parameters" : [ {
           "description" : "ID des Claims",
-          "example" : 1,
+          "example" : "01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71",
           "in" : "path",
           "name" : "id",
           "required" : true,
           "schema" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           }
         } ],
         "responses" : {
@@ -260,13 +259,13 @@
         "operationId" : "updateStatus",
         "parameters" : [ {
           "description" : "ID des Claims",
-          "example" : 1,
+          "example" : "01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71",
           "in" : "path",
           "name" : "id",
           "required" : true,
           "schema" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           }
         }, {
           "description" : "Neuer Status",
@@ -450,8 +449,8 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           }
         } ],
         "responses" : {
@@ -517,8 +516,8 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           }
         } ],
         "responses" : {
@@ -616,8 +615,8 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           }
         } ],
         "responses" : {
@@ -644,8 +643,8 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           }
         }, {
           "description" : "Letzter gedeckter Tag (Standard: heute)",
@@ -735,8 +734,8 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           }
         } ],
         "responses" : {
@@ -804,8 +803,8 @@
             "type" : "string"
           },
           "id" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "occurredAt" : {
             "type" : "string",
@@ -889,10 +888,10 @@
             "example" : "Kratzer an der linken Fahrzeugtür"
           },
           "id" : {
-            "type" : "integer",
-            "format" : "int64",
+            "type" : "string",
+            "format" : "uuid",
             "description" : "Eindeutige ID des Claims",
-            "example" : 1
+            "example" : "01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71"
           },
           "occurredOn" : {
             "type" : "string",
@@ -901,8 +900,8 @@
             "example" : "2026-09-20"
           },
           "policyId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "status" : {
             "type" : "string",
@@ -945,8 +944,8 @@
             "format" : "date"
           },
           "policyId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           }
         },
         "required" : [ "amount", "claimType", "customerNumber", "occurredOn", "policyId" ]
@@ -1021,16 +1020,16 @@
             "type" : "string"
           },
           "customerId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "id" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "policyId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "termDays" : {
             "type" : "integer",
@@ -1071,8 +1070,8 @@
             "type" : "string"
           },
           "id" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -1094,12 +1093,12 @@
         "type" : "object",
         "properties" : {
           "customerId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "productId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "validFrom" : {
             "type" : "string",
@@ -1327,19 +1326,19 @@
             "type" : "number"
           },
           "claimId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "currency" : {
             "type" : "string"
           },
           "id" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "policyId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "status" : {
             "type" : "string",
@@ -1363,8 +1362,8 @@
             "type" : "number"
           },
           "customerId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "customerName" : {
             "type" : "string"
@@ -1373,15 +1372,15 @@
             "type" : "string"
           },
           "id" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "premium" : {
             "type" : "number"
           },
           "productId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "productName" : {
             "type" : "string"
@@ -1417,8 +1416,8 @@
             "type" : "number"
           },
           "id" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "name" : {
             "type" : "string"
@@ -1446,12 +1445,12 @@
         "type" : "object",
         "properties" : {
           "customerId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "productId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           }
         },
         "required" : [ "customerId", "productId" ]
@@ -1460,15 +1459,15 @@
         "type" : "object",
         "properties" : {
           "customerId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "eligible" : {
             "type" : "boolean"
           },
           "productId" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : "string",
+            "format" : "uuid"
           },
           "reason" : {
             "type" : "string"

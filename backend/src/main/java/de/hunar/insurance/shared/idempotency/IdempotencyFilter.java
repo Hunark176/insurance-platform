@@ -36,6 +36,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.regex.Pattern;
+import java.util.UUID;
 
 /**
  * Makes {@code POST /api/**} requests safe to retry when the client sends an
@@ -104,7 +105,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
             answerExisting(request, response, existing, requestHash);
             return;
         }
-        Long recordId = ((IdempotencyStore.Reserved) reservation).recordId();
+        UUID recordId = ((IdempotencyStore.Reserved) reservation).recordId();
 
         ContentCachingResponseWrapper cachedResponse = new ContentCachingResponseWrapper(response);
         try {

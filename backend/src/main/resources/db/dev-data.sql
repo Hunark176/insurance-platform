@@ -227,8 +227,9 @@ where c.customer_number between 'DEMO-1002' and 'DEMO-1050'
 
 insert into invoices (policy_id, customer_id, amount, currency, status)
 select p.id, p.customer_id, p.premium, 'EUR',
-       case when mod(p.id, 3) = 0 then 'PAID' else 'OPEN' end
+       case when mod(cast(substring(c.customer_number, 6) as integer), 3) = 0 then 'PAID' else 'OPEN' end
 from policies p
+join customers c on c.id = p.customer_id
 where not exists (select 1 from invoices existing where existing.policy_id = p.id);
 
 insert into payouts (claim_id, policy_id, amount, currency, status, version)

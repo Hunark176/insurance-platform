@@ -3,7 +3,7 @@ import type { Claim, ClaimPage, ClaimStatus, CreateClaimRequest } from '../types
 
 const API_BASE_URL = '/api/claims'
 
-export async function fetchClaims(page = 0, size = 20, policyId?: number): Promise<ClaimPage> {
+export async function fetchClaims(page = 0, size = 20, policyId?: string): Promise<ClaimPage> {
   const response = await apiClient.get<ClaimPage>(API_BASE_URL, {
     params: { page, size, ...(policyId === undefined ? {} : { policyId }) },
   })
@@ -24,7 +24,7 @@ export async function createClaim(
   return response.data
 }
 
-export async function updateClaimStatus(id: number, newStatus: ClaimStatus): Promise<Claim> {
+export async function updateClaimStatus(id: string, newStatus: ClaimStatus): Promise<Claim> {
   const response = await apiClient.patch<Claim>(`${API_BASE_URL}/${id}/status`, null, {
     params: { newStatus },
   })

@@ -1,5 +1,6 @@
 package de.hunar.insurance.billing;
 
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.billing.domain.Invoice;
 import de.hunar.insurance.billing.domain.InvoiceRepository;
 import de.hunar.insurance.shared.domain.Money;
@@ -63,7 +64,7 @@ class PostgresPersistenceIntegrationTest {
         Integer appliedMigrations = jdbcTemplate.queryForObject(
                 "select count(*) from flyway_schema_history where success = true",
                 Integer.class);
-        assertThat(appliedMigrations).isEqualTo(18);
+        assertThat(appliedMigrations).isEqualTo(19);
         assertThat(jdbcTemplate.queryForObject(
                 "select count(*) from information_schema.tables where table_name in "
                         + "('event_publication', 'event_publication_archive')",
@@ -75,11 +76,11 @@ class PostgresPersistenceIntegrationTest {
 
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         transaction.executeWithoutResult(status -> invoiceRepository.saveAndFlush(
-                Invoice.create(9001L, 7001L, Money.eur(new BigDecimal("125.00")))));
+                Invoice.create(id(9001), id(7001), Money.eur(new BigDecimal("125.00")))));
 
         assertThatThrownBy(() -> transaction.executeWithoutResult(status ->
                 invoiceRepository.saveAndFlush(
-                        Invoice.create(9001L, 7001L, Money.eur(new BigDecimal("125.00"))))))
+                        Invoice.create(id(9001), id(7001), Money.eur(new BigDecimal("125.00"))))))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

@@ -1,5 +1,6 @@
 package de.hunar.insurance.customer.domain;
 
+import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -7,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import java.util.UUID;
 
 /**
  * Stores the customer identity and contact details used by the insurance modules.
@@ -19,8 +21,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Customer {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedUuidV7
+    private UUID id;
     @NotBlank
     @Size(max = 50)
     @Column(name = "customer_number", nullable = false, unique = true, length = 50)

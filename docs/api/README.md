@@ -45,6 +45,12 @@ with the same key and body returns the stored first response with
 `Idempotency-Replayed: true` instead of creating a second record
 ([ADR 0006](../adr/0006-idempotency-key.md)).
 
+## Identifiers
+
+All `id` fields are UUIDs (version 7, time-ordered), sent as strings. A value
+that is not a UUID is rejected with `400`
+([ADR 0008](../adr/0008-uuid-identifier.md)).
+
 ## Claims
 
 `GET /api/claims` returns a paginated overview. Pages are zero-based, default to
@@ -52,7 +58,7 @@ with the same key and body returns the stored first response with
 
 ```text
 GET /api/claims?page=0&size=20
-GET /api/claims?page=0&size=20&policyId=12345
+GET /api/claims?page=0&size=20&policyId=00000000-0000-7000-8000-000000000001
 ```
 
 The response contains `content` and the pagination metadata `page`, `size`,

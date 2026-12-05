@@ -10,12 +10,13 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Schema(description = "Daten zum Anlegen eines neuen Schadenfalls")
 public record CreateClaimRequest(
 
         @NotNull(message = "Policen-ID ist erforderlich")
-        Long policyId,
+        UUID policyId,
 
         @NotNull(message = "Schadendatum ist erforderlich")
         @PastOrPresent(message = "Das Schadendatum darf nicht in der Zukunft liegen")

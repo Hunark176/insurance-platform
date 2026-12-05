@@ -27,6 +27,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.time.LocalDate;
 import java.time.Clock;
+import java.util.UUID;
 
 /**
  * Coordinates claim use cases and their policy checks, persistence, audit records, and domain events.
@@ -56,12 +57,12 @@ public class ClaimService {
      * @throws ResourceNotFoundException if a claim refers to a policy that cannot be resolved
      */
     @Transactional(readOnly = true)
-    public Page<ClaimDetails> getClaims(Pageable pageable, Long policyId) {
+    public Page<ClaimDetails> getClaims(Pageable pageable, UUID policyId) {
         Page<Claim> claims = policyId == null
                 ? claimRepository.findAll(pageable)
                 : claimRepository.findByPolicyId(policyId, pageable);
         // One batch call for all policies of the page instead of one call per claim.
-        Map<Long, PolicySnapshot> policies = policyApi.getSnapshots(
+        Map<UUID, PolicySnapshot> policies = policyApi.getSnapshots(
                         claims.stream().map(Claim::getPolicyId).distinct().toList())
                 .stream().collect(Collectors.toMap(PolicySnapshot::id, Function.identity()));
         return claims.map(claim -> new ClaimDetails(claim, requirePolicy(policies, claim.getPolicyId())));
@@ -75,7 +76,7 @@ public class ClaimService {
      * @throws ResourceNotFoundException if no claim has the given identifier
      */
     @Transactional(readOnly = true)
-    public Claim getClaimById(Long id) {
+    public Claim getClaimById(UUID id) {
         return claimRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Claim", id));
     }
@@ -88,7 +89,7 @@ public class ClaimService {
      * @throws ResourceNotFoundException if the claim or its policy cannot be found
      */
     @Transactional(readOnly = true)
-    public ClaimDetails getClaimDetails(Long id) {
+    public ClaimDetails getClaimDetails(UUID id) {
         return withPolicy(getClaimById(id));
     }
 
@@ -144,7 +145,7 @@ public class ClaimService {
      * @throws ResourceNotFoundException if the claim or its policy cannot be found
      * @throws DomainException if the transition is not allowed or approval violates coverage rules
      */
-    public Claim updateClaim(Long id, ClaimStatus newStatus) {
+    public Claim updateClaim(UUID id, ClaimStatus newStatus) {
         Claim claim = getClaimById(id);
         ClaimStatus previousStatus = claim.getStatus();
         // Fail fast on invalid transitions before querying the policy module.
@@ -185,7 +186,7 @@ public class ClaimService {
      * @throws ResourceNotFoundException if the claim or its policy cannot be found
      * @throws DomainException if a business rule rejects the update
      */
-    public ClaimDetails changeStatus(Long id, ClaimStatus newStatus) {
+    public ClaimDetails changeStatus(UUID id, ClaimStatus newStatus) {
         return withPolicy(updateClaim(id, newStatus));
     }
 
@@ -210,7 +211,7 @@ public class ClaimService {
         return new ClaimDetails(claim, policyApi.getSnapshot(claim.getPolicyId()));
     }
 
-    private PolicySnapshot requirePolicy(Map<Long, PolicySnapshot> policies, Long policyId) {
+    private PolicySnapshot requirePolicy(Map<UUID, PolicySnapshot> policies, UUID policyId) {
         PolicySnapshot policy = policies.get(policyId);
         if (policy == null) {
             throw new ResourceNotFoundException("Policy", policyId);

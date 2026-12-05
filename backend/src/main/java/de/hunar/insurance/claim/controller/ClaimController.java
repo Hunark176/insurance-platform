@@ -17,12 +17,12 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.*;
+import java.util.UUID;
 
 /**
  * Exposes claim operations. Claims are never deleted: they are closed by rejecting them, which
@@ -54,8 +54,8 @@ public class ClaimController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @Parameter(description = "Anzahl der Claims pro Seite (maximal 100)", example = "20")
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-            @Parameter(description = "Optionaler Filter für die zugehörige Police", example = "12345")
-            @RequestParam(required = false) @Positive Long policyId
+            @Parameter(description = "Optionaler Filter für die zugehörige Police", example = "01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71")
+            @RequestParam(required = false) UUID policyId
     ) {
         Sort sort = Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
         return claimMapper.toPageResponse(claimService.getClaims(PageRequest.of(page, size, sort), policyId));
@@ -74,8 +74,8 @@ public class ClaimController {
             @ApiResponse(responseCode = "404", description = "Claim nicht gefunden")
     })
     public ClaimResponse getClaim(
-            @Parameter(description = "ID des Claims", example = "1")
-            @PathVariable Long id
+            @Parameter(description = "ID des Claims", example = "01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71")
+            @PathVariable UUID id
     ) {
         return claimMapper.toResponse(claimService.getClaimDetails(id));
     }
@@ -120,8 +120,8 @@ public class ClaimController {
             @ApiResponse(responseCode = "404", description = "Claim nicht gefunden")
     })
     public ClaimResponse updateStatus(
-            @Parameter(description = "ID des Claims", example = "1")
-            @PathVariable Long id,
+            @Parameter(description = "ID des Claims", example = "01943c5e-8f2a-7c3d-9b1e-4a6f2d8c5e71")
+            @PathVariable UUID id,
             @Parameter(description = "Neuer Status", example = "IN_REVIEW")
             @RequestParam ClaimStatus newStatus
     ) {

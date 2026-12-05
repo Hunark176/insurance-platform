@@ -8,8 +8,8 @@ import { ClaimActions } from './ClaimActions'
 
 function claim(status: ClaimStatus): Claim {
   return {
-    id: 7,
-    policyId: 1,
+    id: '00000000-0000-7000-8000-000000000007',
+    policyId: '00000000-0000-7000-8000-000000000001',
     customerNumber: 'DEMO-1001',
     customerName: 'Anna Schneider',
     claimType: 'AUTO',
@@ -68,7 +68,7 @@ describe('ClaimActions', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Genehmigen' }))
 
-    expect(onStatusChange).toHaveBeenCalledWith(7, 'APPROVED')
+    expect(onStatusChange).toHaveBeenCalledWith('00000000-0000-7000-8000-000000000007', 'APPROVED')
   })
 
   it('offers only the transitions the backend allows', () => {

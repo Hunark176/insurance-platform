@@ -9,10 +9,11 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
-public interface ClaimRepository extends JpaRepository<Claim, Long> {
+public interface ClaimRepository extends JpaRepository<Claim, UUID> {
 
-    Page<Claim> findByPolicyId(Long policyId, Pageable pageable);
+    Page<Claim> findByPolicyId(UUID policyId, Pageable pageable);
     List<Claim> findByStatus(ClaimStatus status);
     List<Claim> findByStatusOrderByCreatedAtDesc(ClaimStatus status);
 
@@ -32,7 +33,7 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
               and c.status = de.hunar.insurance.claim.domain.ClaimStatus.APPROVED
               and c.occurredOn between :from and :to
             """)
-    BigDecimal sumApprovedAmount(@Param("policyId") Long policyId,
+    BigDecimal sumApprovedAmount(@Param("policyId") UUID policyId,
                                  @Param("from") LocalDate from,
                                  @Param("to") LocalDate to);
 }

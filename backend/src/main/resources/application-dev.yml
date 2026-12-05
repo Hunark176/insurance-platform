@@ -16,7 +16,7 @@ spring:
   sql:
     init:
       mode: always
-      data-locations: classpath:db/dev-data.sql
+      data-locations: classpath:db/h2-schema.sql,classpath:db/dev-data.sql
 logging:
   file:
     name: ${LOG_FILE:logs/insurance-platform.log}

@@ -1,10 +1,9 @@
 package de.hunar.insurance.billing.domain;
 
+import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import de.hunar.insurance.shared.domain.Money;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -18,6 +17,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Credit for the premium of the period no longer covered after a policy cancellation.
@@ -33,14 +33,14 @@ import java.util.Optional;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CreditNote {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedUuidV7
+    private UUID id;
 
     @Column(name = "policy_id", nullable = false, unique = true)
-    private Long policyId;
+    private UUID policyId;
 
     @Column(name = "customer_id", nullable = false)
-    private Long customerId;
+    private UUID customerId;
 
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
@@ -58,7 +58,7 @@ public class CreditNote {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    private CreditNote(Long policyId, Long customerId, Money amount, long creditedDays, long termDays,
+    private CreditNote(UUID policyId, UUID customerId, Money amount, long creditedDays, long termDays,
                        Instant createdAt) {
         this.policyId = Objects.requireNonNull(policyId);
         this.customerId = Objects.requireNonNull(customerId);
@@ -78,7 +78,7 @@ public class CreditNote {
      * @param cancelledOn last covered day; before {@code validFrom} means the policy never started
      * @return the credit note, or empty if nothing is to be credited (cancelled on the last day)
      */
-    public static Optional<CreditNote> forCancellation(Long policyId, Long customerId, Money premium,
+    public static Optional<CreditNote> forCancellation(UUID policyId, UUID customerId, Money premium,
                                                        LocalDate validFrom, LocalDate validTo, LocalDate cancelledOn,
                                                        Instant now) {
         long termDays = ChronoUnit.DAYS.between(validFrom, validTo) + 1;

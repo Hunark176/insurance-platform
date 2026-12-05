@@ -18,7 +18,7 @@ export function usePolicies() {
   const [policies, setPolicies] = useState<Policy[]>([])
   const [message, setMessage] = useState<PolicyNotice | null>(null)
   const [loading, setLoading] = useState(false)
-  const [cancellingId, setCancellingId] = useState<number | null>(null)
+  const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [sortField, setSortField] = useState<SortField>('id')
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
@@ -49,7 +49,7 @@ export function usePolicies() {
     return () => window.clearTimeout(timer)
   }, [handleLoadPolicies])
 
-  const handleCancel = useCallback(async (id: number, effectiveOn: string): Promise<boolean> => {
+  const handleCancel = useCallback(async (id: string, effectiveOn: string): Promise<boolean> => {
     setCancellingId(id)
     setMessage(null)
     try {
@@ -87,7 +87,7 @@ export function usePolicies() {
   const filteredPolicies = policies
     .filter(
       (policy) =>
-        policy.id.toString().includes(searchValue) ||
+        policy.id.toLowerCase().includes(searchValue) ||
         policy.customerId.toString().includes(searchValue) ||
         policy.customerName.toLowerCase().includes(searchValue) ||
         policy.customerNumber.toLowerCase().includes(searchValue) ||
@@ -96,7 +96,8 @@ export function usePolicies() {
         policy.status.toLowerCase().includes(searchValue),
     )
     .sort((a, b) => {
-      const difference = a[sortField] - b[sortField]
+      // UUIDv7 ids sort by creation time, so comparing the text keeps the previous order.
+      const difference = sortField === 'id' ? a.id.localeCompare(b.id) : a[sortField] - b[sortField]
       return sortDirection === 'asc' ? difference : -difference
     })
 

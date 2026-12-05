@@ -12,13 +12,13 @@ const { fetchPolicies, createClaim } = vi.hoisted(() => ({
 vi.mock('@/api/policyService', () => ({ fetchPolicies }))
 vi.mock('@/api/claimService', () => ({ createClaim }))
 
-function policy(id: number, customerNumber: string, customerName: string): Policy {
+function policy(id: string, customerNumber: string, customerName: string): Policy {
   return {
     id,
     customerId: id,
     customerNumber,
     customerName,
-    productId: 1,
+    productId: '00000000-0000-7000-8000-000000000001',
     productName: 'Kfz-Versicherung Komfort',
     validFrom: '2026-01-01',
     validTo: '2026-12-31',
@@ -31,7 +31,10 @@ function policy(id: number, customerNumber: string, customerName: string): Polic
 }
 
 const page: PolicyPage = {
-  content: [policy(1, 'DEMO-1001', 'Anna Schneider'), policy(2, 'DEMO-1002', 'Ben Wagner')],
+  content: [
+    policy('00000000-0000-7000-8000-000000000001', 'DEMO-1001', 'Anna Schneider'),
+    policy('00000000-0000-7000-8000-000000000002', 'DEMO-1002', 'Ben Wagner'),
+  ],
   page: 0,
   size: 100,
   totalElements: 2,
@@ -55,7 +58,9 @@ describe('ReportClaimDialog', () => {
     })
     render(<ReportClaimDialog open onClose={vi.fn()} onReported={vi.fn()} />)
 
-    await waitFor(() => expect(screen.getAllByRole('option', { name: /#1/ })).toHaveLength(1))
+    await waitFor(() =>
+      expect(screen.getAllByRole('option', { name: /#00000001/ })).toHaveLength(1),
+    )
     expect(screen.queryByRole('option', { name: /Ben Wagner/ })).not.toBeInTheDocument()
   })
 
@@ -65,7 +70,9 @@ describe('ReportClaimDialog', () => {
       roles: ['CLERK'],
       token: toBasicToken('clerk', 'clerk'),
     })
-    createClaim.mockRejectedValueOnce(new Error('network down')).mockResolvedValueOnce({ id: 99 })
+    createClaim
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce({ id: '00000000-0000-7000-8000-000000000063' })
     const onReported = vi.fn()
     render(<ReportClaimDialog open onClose={vi.fn()} onReported={onReported} />)
     await screen.findByRole('option', { name: /Ben Wagner/ })
@@ -75,11 +82,17 @@ describe('ReportClaimDialog', () => {
     await screen.findByRole('alert')
     await userEvent.click(screen.getByRole('button', { name: 'Schaden melden' }))
 
-    await waitFor(() => expect(onReported).toHaveBeenCalledWith({ id: 99 }))
+    await waitFor(() =>
+      expect(onReported).toHaveBeenCalledWith({ id: '00000000-0000-7000-8000-000000000063' }),
+    )
     expect(createClaim).toHaveBeenCalledTimes(2)
     const [firstRequest, firstKey] = createClaim.mock.calls[0]
     const [, secondKey] = createClaim.mock.calls[1]
-    expect(firstRequest).toMatchObject({ policyId: 1, customerNumber: 'DEMO-1001', amount: 250 })
+    expect(firstRequest).toMatchObject({
+      policyId: '00000000-0000-7000-8000-000000000001',
+      customerNumber: 'DEMO-1001',
+      amount: 250,
+    })
     expect(secondKey).toBe(firstKey)
   })
 })

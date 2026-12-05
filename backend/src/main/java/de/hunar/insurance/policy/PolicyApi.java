@@ -3,6 +3,7 @@ package de.hunar.insurance.policy;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Public policy-module contract used by claims and other consumers.
@@ -17,7 +18,7 @@ public interface PolicyApi {
      * @return immutable policy data required by the consumer
      * @throws de.hunar.insurance.shared.web.ResourceNotFoundException if the policy does not exist
      */
-    PolicySnapshot getSnapshot(Long policyId);
+    PolicySnapshot getSnapshot(UUID policyId);
 
     /**
      * Loads snapshots for the supplied identifiers in a batch.
@@ -25,7 +26,7 @@ public interface PolicyApi {
      * @param policyIds policy identifiers to resolve
      * @return snapshots for the policies found; missing identifiers are omitted
      */
-    List<PolicySnapshot> getSnapshots(Collection<Long> policyIds);
+    List<PolicySnapshot> getSnapshots(Collection<UUID> policyIds);
 
     /**
      * Evaluates whether a loss on the given date is covered (loss-occurrence principle).
@@ -39,7 +40,7 @@ public interface PolicyApi {
      *         coverage (end of term or cancellation date), both inclusive
      * @throws de.hunar.insurance.shared.web.ResourceNotFoundException if the policy does not exist
      */
-    boolean isCoveredOn(Long policyId, LocalDate lossDate);
+    boolean isCoveredOn(UUID policyId, LocalDate lossDate);
 
     /**
      * Locks the policy for the rest of the caller's transaction and returns its snapshot.
@@ -53,5 +54,5 @@ public interface PolicyApi {
      * @throws de.hunar.insurance.shared.web.ResourceNotFoundException if the policy does not exist
      * @throws org.springframework.transaction.IllegalTransactionStateException if no transaction is active
      */
-    PolicySnapshot lockForClaimApproval(Long policyId);
+    PolicySnapshot lockForClaimApproval(UUID policyId);
 }

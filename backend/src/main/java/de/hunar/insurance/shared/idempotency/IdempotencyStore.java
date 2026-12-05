@@ -10,6 +10,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Persistence of idempotency records.
@@ -30,7 +31,7 @@ class IdempotencyStore {
     }
 
     /** The key was free and is now reserved for this request. */
-    record Reserved(Long recordId) implements Reservation {
+    record Reserved(UUID recordId) implements Reservation {
     }
 
     /** A record for the key already exists (completed or still in progress). */
@@ -52,7 +53,7 @@ class IdempotencyStore {
             });
         }
         try {
-            Long id = inNewTransaction(() ->
+            UUID id = inNewTransaction(() ->
                     repository.saveAndFlush(new IdempotencyRecord(scopeKey, requestHash, now)).getId());
             return new Reserved(id);
         } catch (DataIntegrityViolationException concurrentFirstRequest) {
@@ -62,14 +63,14 @@ class IdempotencyStore {
         }
     }
 
-    void complete(Long recordId, int status, String contentType, String body, Instant now) {
+    void complete(UUID recordId, int status, String contentType, String body, Instant now) {
         inNewTransaction(() -> {
             repository.findById(recordId).ifPresent(record -> record.complete(status, contentType, body, now));
             return null;
         });
     }
 
-    void release(Long recordId) {
+    void release(UUID recordId) {
         inNewTransaction(() -> {
             repository.deleteById(recordId);
             return null;

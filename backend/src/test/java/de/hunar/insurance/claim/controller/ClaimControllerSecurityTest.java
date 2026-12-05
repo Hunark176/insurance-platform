@@ -1,5 +1,6 @@
 package de.hunar.insurance.claim.controller;
 
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.claim.application.ClaimService;
 import de.hunar.insurance.claim.mapper.ClaimMapper;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class ClaimControllerSecurityTest {
     @Test
     @WithMockUser(username = "admin", roles = "ADMIN")
     void deletionIsDisabledEvenForAdministrators() throws Exception {
-        mockMvc.perform(delete("/api/claims/1"))
+        mockMvc.perform(delete("/api/claims/00000000-0000-7000-8000-000000000001"))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(claimService);
@@ -68,10 +69,10 @@ class ClaimControllerSecurityTest {
     @Test
     @WithMockUser(username = "clerk", roles = "CLERK")
     void policyFilterAndPageParametersAreForwarded() throws Exception {
-        when(claimService.getClaims(any(Pageable.class), eq(12345L)))
+        when(claimService.getClaims(any(Pageable.class), eq(id(12345))))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(1, 5), 0));
 
-        mockMvc.perform(get("/api/claims").param("page", "1").param("size", "5").param("policyId", "12345"))
+        mockMvc.perform(get("/api/claims").param("page", "1").param("size", "5").param("policyId", id(12345).toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.size").value(5));
@@ -80,7 +81,7 @@ class ClaimControllerSecurityTest {
                 pageable.getPageNumber() == 1
                         && pageable.getPageSize() == 5
                         && pageable.getSort().getOrderFor("createdAt").isDescending()
-                        && pageable.getSort().getOrderFor("id").isDescending()), eq(12345L));
+                        && pageable.getSort().getOrderFor("id").isDescending()), eq(id(12345)));
     }
 
     @Test
@@ -92,7 +93,7 @@ class ClaimControllerSecurityTest {
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/claims").param("size", "0"))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/claims").param("policyId", "-1"))
+        mockMvc.perform(get("/api/claims").param("policyId", "not-a-uuid"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(claimService);
     }

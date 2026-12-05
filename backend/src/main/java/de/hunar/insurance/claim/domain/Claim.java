@@ -1,13 +1,12 @@
 package de.hunar.insurance.claim.domain;
 
+import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import de.hunar.insurance.shared.domain.DomainException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
@@ -15,7 +14,6 @@ import jakarta.persistence.Version;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,6 +26,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Represents a reported loss linked to an insurance policy.
@@ -50,13 +49,12 @@ import java.util.Objects;
 public class Claim {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedUuidV7
+    private UUID id;
 
     @NotNull
-    @Positive
     @Column(name = "policy_id", nullable = false)
-    private Long policyId;
+    private UUID policyId;
 
     @NotNull
     @Column(name = "occurred_on", nullable = false)
@@ -105,14 +103,11 @@ public class Claim {
      * @throws NullPointerException if a required value is {@code null}
      * @throws IllegalArgumentException if an identifier, amount, or description is invalid
      */
-    private Claim(Long policyId, LocalDate occurredOn, ClaimType claimType, String description, BigDecimal amount) {
+    private Claim(UUID policyId, LocalDate occurredOn, ClaimType claimType, String description, BigDecimal amount) {
         this.policyId = Objects.requireNonNull(policyId, "policyId must not be null");
         this.occurredOn = Objects.requireNonNull(occurredOn, "occurredOn must not be null");
         this.claimType = Objects.requireNonNull(claimType, "claimType must not be null");
         this.amount = Objects.requireNonNull(amount, "amount must not be null");
-        if (policyId <= 0) {
-            throw new IllegalArgumentException("policyId must be positive");
-        }
         if (amount.signum() <= 0) {
             throw new IllegalArgumentException("amount must be greater than zero");
         }
@@ -135,7 +130,7 @@ public class Claim {
      * @throws IllegalArgumentException if an identifier or amount is invalid
      */
     public static Claim create(
-            Long policyId,
+            UUID policyId,
             LocalDate occurredOn,
             ClaimType claimType,
             String description,

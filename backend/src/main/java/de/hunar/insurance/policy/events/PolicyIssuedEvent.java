@@ -2,6 +2,7 @@ package de.hunar.insurance.policy.events;
 
 import de.hunar.insurance.shared.domain.Money;
 import de.hunar.insurance.audit.AuditContext;
+import java.util.UUID;
 
 /**
  * Published after policy issuance so downstream modules can create an invoice.
@@ -11,8 +12,8 @@ import de.hunar.insurance.audit.AuditContext;
  * @param premium premium to invoice
  * @param auditContext actor and request metadata from the issuance request
  */
-public record PolicyIssuedEvent(Long policyId, Long customerId, Money premium, AuditContext auditContext) {
-    public PolicyIssuedEvent(Long policyId, Long customerId, Money premium) {
+public record PolicyIssuedEvent(UUID policyId, UUID customerId, Money premium, AuditContext auditContext) {
+    public PolicyIssuedEvent(UUID policyId, UUID customerId, Money premium) {
         this(policyId, customerId, premium, null);
     }
 }

@@ -8,11 +8,11 @@ import { PolicyActions } from './PolicyActions'
 
 function policy(overrides: Partial<Policy> = {}): Policy {
   return {
-    id: 12,
-    customerId: 1,
+    id: '00000000-0000-7000-8000-00000000000c',
+    customerId: '00000000-0000-7000-8000-000000000001',
     customerNumber: 'DEMO-1001',
     customerName: 'Anna Schneider',
-    productId: 2,
+    productId: '00000000-0000-7000-8000-000000000002',
     productName: 'Private Haftpflichtversicherung',
     validFrom: '2026-01-01',
     validTo: '2099-12-31',
@@ -74,7 +74,7 @@ describe('PolicyActions', () => {
     await userEvent.type(dateInput, '2099-06-30')
     await userEvent.click(screen.getByRole('button', { name: 'Storno bestätigen' }))
 
-    expect(onCancel).toHaveBeenCalledWith(12, '2099-06-30')
+    expect(onCancel).toHaveBeenCalledWith('00000000-0000-7000-8000-00000000000c', '2099-06-30')
   })
 
   it('shows the last covered day of a cancelled policy', () => {

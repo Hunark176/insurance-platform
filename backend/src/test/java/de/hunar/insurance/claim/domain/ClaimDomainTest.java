@@ -1,5 +1,6 @@
 package de.hunar.insurance.claim.domain;
 
+import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.shared.domain.DomainException;
 import org.junit.jupiter.api.Test;
 
@@ -87,19 +88,19 @@ class ClaimDomainTest {
 
     @Test
     void claimRejectsInvalidConstructionValues() {
-        assertThatThrownBy(() -> Claim.create(0L, LocalDate.now(), ClaimType.AUTO, null, BigDecimal.ONE))
-                .isInstanceOf(IllegalArgumentException.class)
+        assertThatThrownBy(() -> Claim.create(null, LocalDate.now(), ClaimType.AUTO, null, BigDecimal.ONE))
+                .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("policyId");
-        assertThatThrownBy(() -> Claim.create(1L, LocalDate.now(), ClaimType.AUTO, null, BigDecimal.ZERO))
+        assertThatThrownBy(() -> Claim.create(id(1), LocalDate.now(), ClaimType.AUTO, null, BigDecimal.ZERO))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("amount");
-        assertThatThrownBy(() -> Claim.create(1L, LocalDate.now(), ClaimType.AUTO, "x".repeat(1001),
+        assertThatThrownBy(() -> Claim.create(id(1), LocalDate.now(), ClaimType.AUTO, "x".repeat(1001),
                 BigDecimal.ONE))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("description");
     }
 
     private Claim newClaim() {
-        return Claim.create(1L, LocalDate.of(2026, 9, 20), ClaimType.AUTO, "Damage", new BigDecimal("10.00"));
+        return Claim.create(id(1), LocalDate.of(2026, 9, 20), ClaimType.AUTO, "Damage", new BigDecimal("10.00"));
     }
 }
