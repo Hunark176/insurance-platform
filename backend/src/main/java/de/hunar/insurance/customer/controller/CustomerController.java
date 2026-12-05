@@ -3,6 +3,7 @@ package de.hunar.insurance.customer.controller;
 import de.hunar.insurance.customer.application.CustomerService;
 import de.hunar.insurance.customer.dto.CreateCustomerRequest;
 import de.hunar.insurance.customer.dto.CustomerResponse;
+import de.hunar.insurance.customer.mapper.CustomerMapper;
 import de.hunar.insurance.shared.web.PageResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -24,6 +25,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CustomerController {
     private final CustomerService service;
+    private final CustomerMapper mapper;
 
     /**
      * Lists customers page by page for clerks and administrators, ordered by identifier.
@@ -39,7 +41,7 @@ public class CustomerController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
     ) {
-        return service.findPage(PageRequest.of(page, size, Sort.by("id")));
+        return mapper.toPageResponse(service.findPage(PageRequest.of(page, size, Sort.by("id"))));
     }
 
     /**
@@ -53,7 +55,7 @@ public class CustomerController {
     @SecurityRequirement(name = "basicAuth")
     @ResponseStatus(HttpStatus.CREATED)
     public CustomerResponse create(@Valid @RequestBody CreateCustomerRequest request) {
-        return service.create(request);
+        return mapper.toResponse(service.create(mapper.toCommand(request)));
     }
 
     /**
@@ -64,7 +66,6 @@ public class CustomerController {
      */
     @GetMapping("/{id}")
     public CustomerResponse findById(@PathVariable UUID id) {
-        var summary = service.findById(id);
-        return new CustomerResponse(summary.id(), summary.customerNumber(), summary.displayName(), null, true);
+        return mapper.toPublicResponse(service.findById(id));
     }
 }

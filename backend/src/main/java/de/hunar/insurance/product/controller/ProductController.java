@@ -3,6 +3,7 @@ package de.hunar.insurance.product.controller;
 import de.hunar.insurance.product.application.ProductService;
 import de.hunar.insurance.product.dto.CreateProductRequest;
 import de.hunar.insurance.product.dto.ProductResponse;
+import de.hunar.insurance.product.mapper.ProductMapper;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,13 +22,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProductController {
     private final ProductService service;
+    private final ProductMapper mapper;
     /**
      * Lists all products in the catalog.
      *
      * @return all product responses
      */
     @GetMapping
-    public List<ProductResponse> findAll() { return service.findAll(); }
+    public List<ProductResponse> findAll() { return service.findAll().stream().map(mapper::toResponse).toList(); }
     /**
      * Creates a product from validated product details.
      *
@@ -37,7 +39,7 @@ public class ProductController {
     @PreAuthorize("hasRole('ADMIN')")
     @SecurityRequirement(name = "basicAuth")
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
-    public ProductResponse create(@Valid @RequestBody CreateProductRequest request) { return service.create(request); }
+    public ProductResponse create(@Valid @RequestBody CreateProductRequest request) { return mapper.toResponse(service.create(mapper.toCommand(request))); }
     /**
      * Retrieves a product by identifier.
      *
@@ -46,8 +48,6 @@ public class ProductController {
      */
     @GetMapping("/{id}")
     public ProductResponse findById(@PathVariable UUID id) {
-        var p = service.findById(id);
-        return new ProductResponse(p.id(), p.code(), p.name(), p.coverageLimit(), p.premium(), p.active(),
-                p.annualAggregateFactor());
+        return mapper.toResponse(service.findById(id));
     }
 }

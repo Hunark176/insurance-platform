@@ -2,6 +2,7 @@ package de.hunar.insurance.billing.controller;
 
 import de.hunar.insurance.billing.application.BillingService;
 import de.hunar.insurance.billing.dto.CreditNoteResponse;
+import de.hunar.insurance.billing.mapper.CreditNoteMapper;
 import de.hunar.insurance.shared.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.constraints.Max;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class CreditNoteController {
     private final BillingService service;
+    private final CreditNoteMapper mapper;
 
     @GetMapping
     @Operation(summary = "Gutschriften nach Policenstorno auflisten",
@@ -31,6 +33,7 @@ public class CreditNoteController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
     ) {
-        return service.findCreditNotes(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+        return mapper.toPageResponse(
+                service.findCreditNotes(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"))));
     }
 }

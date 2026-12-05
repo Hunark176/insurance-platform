@@ -1,5 +1,8 @@
 package de.hunar.insurance.shared.security;
 
+import de.hunar.insurance.billing.domain.Payout;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.billing.application.BillingService;
 import de.hunar.insurance.billing.controller.BillingController;
@@ -10,6 +13,7 @@ import de.hunar.insurance.claim.domain.Claim;
 import de.hunar.insurance.claim.domain.ClaimStatus;
 import de.hunar.insurance.claim.domain.ClaimType;
 import de.hunar.insurance.claim.mapper.ClaimMapper;
+import de.hunar.insurance.billing.mapper.PayoutMapper;
 import de.hunar.insurance.policy.PolicySnapshot;
 import de.hunar.insurance.shared.domain.Money;
 import de.hunar.insurance.shared.web.GlobalExceptionHandler;
@@ -42,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Verifies the role model with the configured demo accounts and real HTTP Basic credentials.
  */
 @WebMvcTest({ClaimController.class, BillingController.class, AuthController.class})
-@Import({SecurityConfig.class, GlobalExceptionHandler.class, ClaimMapper.class})
+@Import({SecurityConfig.class, GlobalExceptionHandler.class, ClaimMapper.class, PayoutMapper.class})
 class ApiAuthorizationTest {
     @Autowired
     private MockMvc mockMvc;
@@ -148,6 +152,8 @@ class ApiAuthorizationTest {
                 .andExpect(status().isForbidden());
         verifyNoInteractions(billingService);
 
+        when(billingService.markPaid(id(1)))
+                .thenReturn(Payout.create(id(2), id(3), Money.eur(new BigDecimal("10.00"))));
         mockMvc.perform(post("/api/payouts/00000000-0000-7000-8000-000000000001/pay").with(httpBasic("admin", "admin")))
                 .andExpect(status().isOk());
         verify(billingService).markPaid(id(1));
@@ -155,6 +161,8 @@ class ApiAuthorizationTest {
 
     @Test
     void payoutsRemainPubliclyReadable() throws Exception {
+        when(billingService.findPayouts(any())).thenReturn(Page.empty(PageRequest.of(0, 20)));
+
         mockMvc.perform(get("/api/payouts"))
                 .andExpect(status().isOk());
     }

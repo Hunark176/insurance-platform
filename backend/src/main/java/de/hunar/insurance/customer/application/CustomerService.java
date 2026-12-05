@@ -1,6 +1,5 @@
 package de.hunar.insurance.customer.application;
 
-import de.hunar.insurance.shared.web.PageResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import de.hunar.insurance.audit.AuditTrailApi;
@@ -8,9 +7,6 @@ import de.hunar.insurance.customer.CustomerApi;
 import de.hunar.insurance.customer.CustomerSummary;
 import de.hunar.insurance.customer.domain.Customer;
 import de.hunar.insurance.customer.domain.CustomerRepository;
-import de.hunar.insurance.customer.dto.CreateCustomerRequest;
-import de.hunar.insurance.customer.dto.CustomerResponse;
-import de.hunar.insurance.customer.mapper.CustomerMapper;
 import de.hunar.insurance.shared.web.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,23 +26,22 @@ import java.util.UUID;
 @Slf4j
 public class CustomerService implements CustomerApi {
     private final CustomerRepository repository;
-    private final CustomerMapper mapper;
     private final AuditTrailApi auditTrail;
 
     /**
      * Creates a customer, records the business action, and returns its API representation.
      *
-     * @param request validated customer details
+     * @param command validated customer details
      * @return the newly created customer
      */
     @Transactional
-    public CustomerResponse create(CreateCustomerRequest request) {
+    public Customer create(CreateCustomerCommand command) {
         Customer customer = repository.save(
-                new Customer(request.customerNumber(), request.displayName(), request.email()));
+                new Customer(command.customerNumber(), command.displayName(), command.email()));
         auditTrail.record("CREATED", "CUSTOMER", customer.getId().toString(),
                 "customer created", auditTrail.captureContext());
         log.info("Customer created: customerId={}", customer.getId());
-        return mapper.toResponse(customer);
+        return customer;
     }
 
     /**
@@ -56,9 +51,8 @@ public class CustomerService implements CustomerApi {
      * @return the requested page
      */
     @Transactional(readOnly = true)
-    public PageResponse<CustomerResponse> findPage(Pageable pageable) {
-        Page<Customer> page = repository.findAll(pageable);
-        return PageResponse.of(page, page.getContent().stream().map(mapper::toResponse).toList());
+    public Page<Customer> findPage(Pageable pageable) {
+        return repository.findAll(pageable);
     }
 
     /**
@@ -71,7 +65,7 @@ public class CustomerService implements CustomerApi {
     @Override
     @Transactional(readOnly = true)
     public CustomerSummary findById(UUID id) {
-        return mapper.toSummary(repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Customer", id)));
+        return summary(repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Customer", id)));
     }
 
     /**
@@ -86,7 +80,7 @@ public class CustomerService implements CustomerApi {
         if (ids.isEmpty()) {
             return List.of();
         }
-        return repository.findAllById(new HashSet<>(ids)).stream().map(mapper::toSummary).toList();
+        return repository.findAllById(new HashSet<>(ids)).stream().map(CustomerService::summary).toList();
     }
 
     /**
@@ -99,7 +93,7 @@ public class CustomerService implements CustomerApi {
     @Override
     @Transactional(readOnly = true)
     public CustomerSummary findByNumber(String number) {
-        return mapper.toSummary(repository.findByCustomerNumber(number)
+        return summary(repository.findByCustomerNumber(number)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer", number)));
     }
 
@@ -113,5 +107,9 @@ public class CustomerService implements CustomerApi {
     @Transactional(readOnly = true)
     public boolean exists(UUID id) {
         return repository.existsById(id);
+    }
+
+    private static CustomerSummary summary(Customer customer) {
+        return new CustomerSummary(customer.getId(), customer.getCustomerNumber(), customer.getDisplayName());
     }
 }

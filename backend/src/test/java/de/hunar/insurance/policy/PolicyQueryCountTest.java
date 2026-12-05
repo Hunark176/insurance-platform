@@ -2,7 +2,7 @@ package de.hunar.insurance.policy;
 
 import java.util.UUID;
 import de.hunar.insurance.policy.application.PolicyService;
-import de.hunar.insurance.policy.dto.PolicyResponse;
+import de.hunar.insurance.policy.application.PolicyDetails;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -49,22 +49,22 @@ class PolicyQueryCountTest {
 
     @Test
     void listingPoliciesUsesAConstantNumberOfQueries() {
-        List<PolicyResponse> policies = policyService.findPage(PageRequest.of(0, 100)).content();
+        List<PolicyDetails> policies = policyService.findPage(PageRequest.of(0, 100)).getContent();
 
         // The demo data must contain several customers and products, otherwise the test proves nothing.
-        assertThat(policies.stream().map(PolicyResponse::customerId).distinct().count()).isGreaterThan(1);
-        assertThat(policies.stream().map(PolicyResponse::productId).distinct().count()).isGreaterThan(1);
+        assertThat(policies.stream().map(policy -> policy.customer().id()).distinct().count()).isGreaterThan(1);
+        assertThat(policies.stream().map(policy -> policy.product().id()).distinct().count()).isGreaterThan(1);
         assertThat(policies).allSatisfy(policy -> {
-            assertThat(policy.customerName()).isNotBlank();
-            assertThat(policy.productName()).isNotBlank();
+            assertThat(policy.customer().displayName()).isNotBlank();
+            assertThat(policy.product().name()).isNotBlank();
         });
         assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(MAX_STATEMENTS);
     }
 
     @Test
     void loadingSnapshotsForSeveralPoliciesUsesAConstantNumberOfQueries() {
-        List<UUID> ids = policyService.findPage(PageRequest.of(0, 100)).content().stream()
-                .map(PolicyResponse::id).toList();
+        List<UUID> ids = policyService.findPage(PageRequest.of(0, 100)).getContent().stream()
+                .map(details -> details.policy().getId()).toList();
         statistics.clear();
 
         List<PolicySnapshot> snapshots = policyApi.getSnapshots(ids);

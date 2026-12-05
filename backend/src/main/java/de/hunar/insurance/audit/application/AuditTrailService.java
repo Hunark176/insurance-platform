@@ -4,7 +4,6 @@ import de.hunar.insurance.audit.AuditContext;
 import de.hunar.insurance.audit.AuditTrailApi;
 import de.hunar.insurance.audit.domain.AuditEntry;
 import de.hunar.insurance.audit.domain.AuditEntryRepository;
-import de.hunar.insurance.audit.dto.AuditEntryResponse;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
 import org.springframework.data.domain.Page;
@@ -78,17 +77,7 @@ public class AuditTrailService implements AuditTrailApi {
      * @return matching audit entries
      */
     @Transactional(readOnly = true)
-    public Page<AuditEntryResponse> findForEntity(String entityType, String entityId, Pageable pageable) {
-        return repository.findByEntityTypeAndEntityIdOrderByOccurredAtDesc(entityType, entityId, pageable)
-                .map(entry -> new AuditEntryResponse(
-                        entry.getId(),
-                        entry.getOccurredAt(),
-                        entry.getActor(),
-                        entry.getAction(),
-                        entry.getEntityType(),
-                        entry.getEntityId(),
-                        entry.getRequestId(),
-                        entry.getSummary()
-                ));
+    public Page<AuditEntry> findForEntity(String entityType, String entityId, Pageable pageable) {
+        return repository.findByEntityTypeAndEntityIdOrderByOccurredAtDesc(entityType, entityId, pageable);
     }
 }

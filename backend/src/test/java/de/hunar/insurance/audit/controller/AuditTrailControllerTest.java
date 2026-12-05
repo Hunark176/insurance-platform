@@ -1,5 +1,6 @@
 package de.hunar.insurance.audit.controller;
 
+import de.hunar.insurance.audit.mapper.AuditEntryMapper;
 import de.hunar.insurance.audit.application.AuditTrailService;
 import de.hunar.insurance.shared.security.SecurityConfig;
 import de.hunar.insurance.shared.web.GlobalExceptionHandler;
@@ -23,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AuditTrailController.class)
-@Import({SecurityConfig.class, GlobalExceptionHandler.class})
+@Import({SecurityConfig.class, GlobalExceptionHandler.class, AuditEntryMapper.class})
 class AuditTrailControllerTest {
     @Autowired
     private MockMvc mockMvc;

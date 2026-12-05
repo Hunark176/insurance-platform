@@ -87,8 +87,10 @@ deploybaren Fachservices und keinen Message Broker.
 
 ### 4.1 Architekturstil
 
-Ein Controller übersetzt HTTP in DTOs und ruft einen Anwendungsservice des
-eigenen Moduls. Services koordinieren Modul-APIs, Persistenz, Audit und Events;
+Ein Controller übersetzt mit seinem Mapper zwischen DTOs und Anwendungsschicht
+und ruft einen Anwendungsservice des eigenen Moduls; die Services kennen keine
+DTOs ([ADR 0007](../adr/0007-schichten-und-ddd-schrittweise.md), geprüft durch
+`ArchitectureTest`). Services koordinieren Modul-APIs, Persistenz, Audit und Events;
 fachliche Invarianten liegen in den Domänenobjekten (`Claim`, `Policy`,
 `Payout`, `Money`). Repositories liegen nach
 [ADR 0003](../adr/0003-persistenzzugriff-im-domain-modul.md) im `domain`-Paket

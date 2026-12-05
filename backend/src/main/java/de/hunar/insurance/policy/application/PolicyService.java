@@ -9,16 +9,12 @@ import de.hunar.insurance.policy.PolicySnapshot;
 import de.hunar.insurance.policy.domain.Policy;
 import de.hunar.insurance.policy.domain.PolicyRepository;
 import de.hunar.insurance.policy.domain.PolicyStatus;
-import de.hunar.insurance.policy.dto.IssuePolicyRequest;
-import de.hunar.insurance.policy.dto.PolicyResponse;
 import de.hunar.insurance.policy.events.PolicyCancelledEvent;
 import de.hunar.insurance.policy.events.PolicyIssuedEvent;
-import de.hunar.insurance.policy.mapper.PolicyMapper;
 import de.hunar.insurance.product.ProductApi;
 import de.hunar.insurance.product.ProductSummary;
 import de.hunar.insurance.shared.domain.DomainException;
 import de.hunar.insurance.shared.domain.Money;
-import de.hunar.insurance.shared.web.PageResponse;
 import de.hunar.insurance.shared.web.ResourceNotFoundException;
 import de.hunar.insurance.underwriting.UnderwritingApi;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +47,6 @@ public class PolicyService implements PolicyApi {
     private final CustomerApi customerApi;
     private final ProductApi productApi;
     private final UnderwritingApi underwritingApi;
-    private final PolicyMapper mapper;
     private final ApplicationEventPublisher eventPublisher;
     private final AuditTrailApi auditTrail;
     private final Clock clock;
@@ -62,27 +57,27 @@ public class PolicyService implements PolicyApi {
      * <p>Persists the policy, records its creation, and publishes a policy-issued event
      * in the current transaction.</p>
      *
-     * @param request customer, product, and coverage-term input
+     * @param command customer, product, and coverage-term input
      * @return the issued policy with customer and product details
      * @throws DomainException if underwriting rejects the request or the term is invalid
      * @throws ResourceNotFoundException if the customer or product does not exist
      */
     @Transactional
-    public PolicyResponse issue(IssuePolicyRequest request) {
-        var product = productApi.findById(request.productId());
-        var customer = customerApi.findById(request.customerId());
-        if (!underwritingApi.canIssue(request.customerId(), request.productId())) {
+    public PolicyDetails issue(IssuePolicyCommand command) {
+        var product = productApi.findById(command.productId());
+        var customer = customerApi.findById(command.customerId());
+        if (!underwritingApi.canIssue(command.customerId(), command.productId())) {
             throw new DomainException("Policy cannot be issued for the supplied customer and product");
         }
-        if (!request.validTo().isAfter(request.validFrom())) {
+        if (!command.validTo().isAfter(command.validFrom())) {
             throw new DomainException("validTo must be after validFrom");
         }
         // Product terms are copied to the policy, so later product changes do not alter existing contracts.
         BigDecimal annualAggregateLimit = product.annualAggregateFactor() == null
                 ? null
                 : product.coverageLimit().multiply(BigDecimal.valueOf(product.annualAggregateFactor()));
-        var policy = repository.save(new Policy(request.customerId(), request.productId(), request.validFrom(),
-                request.validTo(), product.coverageLimit(), product.premium(), annualAggregateLimit));
+        var policy = repository.save(new Policy(command.customerId(), command.productId(), command.validFrom(),
+                command.validTo(), product.coverageLimit(), product.premium(), annualAggregateLimit));
         AuditContext context = auditTrail.captureContext();
         auditTrail.record("CREATED", "POLICY", policy.getId().toString(), "status=ACTIVE", context);
         log.info("Policy issued: policyId={} customerId={} productId={}",
@@ -91,21 +86,19 @@ public class PolicyService implements PolicyApi {
                 policy.getId(), policy.getCustomerId(), Money.eur(policy.getPremium()), context));
         log.info("Policy issued event published: policyId={} customerId={}",
                 policy.getId(), policy.getCustomerId());
-        return mapper.toResponse(policy, customer, product);
+        return new PolicyDetails(policy, customer, product);
     }
 
     /**
-     * Retrieves a policy response enriched with its customer and product details.
+     * Retrieves a policy together with its customer and product details.
      *
      * @param id policy identifier
-     * @return the policy response
+     * @return the policy details
      * @throws ResourceNotFoundException if the policy, customer, or product is missing
      */
     @Transactional(readOnly = true)
-    public PolicyResponse findByIdResponse(UUID id) {
-        Policy policy = get(id);
-        return mapper.toResponse(policy, customerApi.findById(policy.getCustomerId()),
-                productApi.findById(policy.getProductId()));
+    public PolicyDetails findDetails(UUID id) {
+        return details(get(id));
     }
 
     /**
@@ -119,17 +112,15 @@ public class PolicyService implements PolicyApi {
      * @throws ResourceNotFoundException if a policy refers to a missing customer or product
      */
     @Transactional(readOnly = true)
-    public PageResponse<PolicyResponse> findPage(Pageable pageable) {
+    public Page<PolicyDetails> findPage(Pageable pageable) {
         Page<Policy> page = repository.findAll(pageable);
         List<Policy> policies = page.getContent();
         Map<UUID, CustomerSummary> customers = loadCustomers(policies);
         Map<UUID, ProductSummary> products = byId(
                 productApi.findByIds(policies.stream().map(Policy::getProductId).toList()), ProductSummary::id);
-        return PageResponse.of(page, policies.stream()
-                .map(policy -> mapper.toResponse(policy,
-                        require(customers, policy.getCustomerId(), "Customer"),
-                        require(products, policy.getProductId(), "Product")))
-                .toList());
+        return page.map(policy -> new PolicyDetails(policy,
+                require(customers, policy.getCustomerId(), "Customer"),
+                require(products, policy.getProductId(), "Product")));
     }
 
     /**
@@ -140,12 +131,12 @@ public class PolicyService implements PolicyApi {
      *
      * @param id policy identifier
      * @param effectiveOn last covered day; {@code null} means today
-     * @return the cancelled policy response
+     * @return the cancelled policy with its details
      * @throws ResourceNotFoundException if the policy or its related customer/product is missing
      * @throws DomainException if the policy is not active or the date is invalid
      */
     @Transactional
-    public PolicyResponse cancel(UUID id, LocalDate effectiveOn) {
+    public PolicyDetails cancel(UUID id, LocalDate effectiveOn) {
         Policy policy = get(id);
         PolicyStatus previousStatus = policy.getStatus();
         LocalDate today = LocalDate.now(clock);
@@ -162,8 +153,7 @@ public class PolicyService implements PolicyApi {
         eventPublisher.publishEvent(new PolicyCancelledEvent(cancelledPolicy.getId(), cancelledPolicy.getCustomerId(),
                 cancelledPolicy.getValidFrom(), cancelledPolicy.getValidTo(), cancelledPolicy.getCancelledOn(),
                 Money.eur(cancelledPolicy.getPremium()), context));
-        return mapper.toResponse(cancelledPolicy, customerApi.findById(cancelledPolicy.getCustomerId()),
-                productApi.findById(cancelledPolicy.getProductId()));
+        return details(cancelledPolicy);
     }
 
     /**
@@ -177,7 +167,7 @@ public class PolicyService implements PolicyApi {
     @Transactional(readOnly = true)
     public PolicySnapshot getSnapshot(UUID id) {
         Policy policy = get(id);
-        return mapper.toSnapshot(policy, customerApi.findById(policy.getCustomerId()));
+        return snapshot(policy, customerApi.findById(policy.getCustomerId()));
     }
 
     /**
@@ -192,8 +182,20 @@ public class PolicyService implements PolicyApi {
         List<Policy> policies = repository.findAllById(ids);
         Map<UUID, CustomerSummary> customers = loadCustomers(policies);
         return policies.stream()
-                .map(policy -> mapper.toSnapshot(policy, require(customers, policy.getCustomerId(), "Customer")))
+                .map(policy -> snapshot(policy, require(customers, policy.getCustomerId(), "Customer")))
                 .toList();
+    }
+
+    private PolicyDetails details(Policy policy) {
+        return new PolicyDetails(policy, customerApi.findById(policy.getCustomerId()),
+                productApi.findById(policy.getProductId()));
+    }
+
+    private static PolicySnapshot snapshot(Policy policy, CustomerSummary customer) {
+        return new PolicySnapshot(policy.getId(), policy.getCustomerId(), customer.customerNumber(),
+                customer.displayName(), policy.getProductId(), policy.getValidFrom(), policy.getValidTo(),
+                Money.eur(policy.getCoverageLimit()),
+                policy.getAnnualAggregateLimit() == null ? null : Money.eur(policy.getAnnualAggregateLimit()));
     }
 
     private Map<UUID, CustomerSummary> loadCustomers(List<Policy> policies) {
@@ -207,7 +209,7 @@ public class PolicyService implements PolicyApi {
 
     /**
      * Keeps the previous behaviour of the single lookups: a dangling reference is reported as
-     * not found instead of producing a response with missing data.
+     * not found instead of producing a result with missing data.
      */
     private static <T> T require(Map<UUID, T> items, UUID id, String type) {
         T item = items.get(id);
@@ -244,7 +246,7 @@ public class PolicyService implements PolicyApi {
     @Transactional(propagation = Propagation.MANDATORY)
     public PolicySnapshot lockForClaimApproval(UUID id) {
         Policy policy = repository.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Policy", id));
-        return mapper.toSnapshot(policy, customerApi.findById(policy.getCustomerId()));
+        return snapshot(policy, customerApi.findById(policy.getCustomerId()));
     }
 
     private Policy get(UUID id) {

@@ -20,16 +20,21 @@ class ArchitectureTest {
             .should().dependOnClassesThat()
             .resideInAnyPackage("..application..", "..controller..", "..dto..", "..mapper..");
 
-    // Migrated modules get the following rules one by one; the goal is to apply them to all modules.
     @ArchTest
-    static final ArchRule claimApplicationDoesNotKnowTheWebLayer = noClasses()
-            .that().resideInAPackage("de.hunar.insurance.claim.application..")
+    static final ArchRule applicationDoesNotKnowTheWebLayer = noClasses()
+            .that().resideInAPackage("..application..")
             .should().dependOnClassesThat()
             .resideInAnyPackage("..controller..", "..dto..", "..mapper..", "org.springframework.web..");
 
     @ArchTest
-    static final ArchRule claimDomainDoesNotKnowTheApiDocumentation = noClasses()
-            .that().resideInAPackage("de.hunar.insurance.claim.domain..")
+    static final ArchRule applicationDoesNotBuildHttpPageResponses = noClasses()
+            .that().resideInAPackage("..application..")
+            .should().dependOnClassesThat()
+            .haveFullyQualifiedName("de.hunar.insurance.shared.web.PageResponse");
+
+    @ArchTest
+    static final ArchRule domainDoesNotKnowTheApiDocumentation = noClasses()
+            .that().resideInAPackage("..domain..")
             .should().dependOnClassesThat()
             .resideInAPackage("io.swagger..");
 }

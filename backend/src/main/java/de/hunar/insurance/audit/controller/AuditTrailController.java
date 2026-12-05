@@ -2,6 +2,7 @@ package de.hunar.insurance.audit.controller;
 
 import de.hunar.insurance.audit.application.AuditTrailService;
 import de.hunar.insurance.audit.dto.AuditEntryResponse;
+import de.hunar.insurance.audit.mapper.AuditEntryMapper;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AuditTrailController {
     private final AuditTrailService service;
+    private final AuditEntryMapper mapper;
 
     /**
      * Returns the newest audit entries for a single entity.
@@ -47,6 +49,6 @@ public class AuditTrailController {
                 entityType.trim().toUpperCase(),
                 entityId.trim(),
                 PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "occurredAt"))
-        );
+        ).map(mapper::toResponse);
     }
 }

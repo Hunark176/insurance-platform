@@ -161,10 +161,9 @@ welche austauschbare Grenze tatsächlich gebraucht wird.
 
 ### Schichten innerhalb eines Moduls
 
-Nach [ADR 0007](../adr/0007-schichten-und-ddd-schrittweise.md) kennen umgestellte
-Module in `application` keine DTOs, Mapper oder Controller. Der Controller
-übersetzt zwischen HTTP-Format und Anwendungsfall. Umgestellt ist `claim`;
-`ArchitectureTest` prüft die Regel.
+Nach [ADR 0007](../adr/0007-schichten-und-ddd-schrittweise.md) kennt `application`
+in keinem Modul DTOs, Mapper oder Controller. Der Controller übersetzt zwischen
+HTTP-Format und Anwendungsfall; `ArchitectureTest` prüft die Regel.
 
 ## 5. Events und Transaktionen
 

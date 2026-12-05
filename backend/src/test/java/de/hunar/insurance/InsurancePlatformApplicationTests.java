@@ -111,12 +111,12 @@ class InsurancePlatformApplicationTests {
                         "join customers c on c.id = p.customer_id where c.customer_number = 'DEMO-1001'",
                 Integer.class))
                 .isEqualTo(3);
-        assertThat(policyService.findPage(PageRequest.of(0, 100)).content())
+        assertThat(policyService.findPage(PageRequest.of(0, 100)).getContent())
                 .hasSize(65)
                 .anySatisfy(policy -> {
-                    assertThat(policy.customerName()).isEqualTo("Anna Schneider");
-                    assertThat(policy.customerNumber()).isEqualTo("DEMO-1001");
-                    assertThat(policy.productName()).isEqualTo("Privat-Komfortschutz");
+                    assertThat(policy.customer().displayName()).isEqualTo("Anna Schneider");
+                    assertThat(policy.customer().customerNumber()).isEqualTo("DEMO-1001");
+                    assertThat(policy.product().name()).isEqualTo("Privat-Komfortschutz");
                 });
         assertThat(claimMapper.toPageResponse(claimService.getClaims(PageRequest.of(0, 2,
                         Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"))), null))

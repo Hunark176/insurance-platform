@@ -3,6 +3,7 @@ package de.hunar.insurance.underwriting.controller;
 import de.hunar.insurance.underwriting.application.UnderwritingService;
 import de.hunar.insurance.underwriting.dto.UnderwritingCheckRequest;
 import de.hunar.insurance.underwriting.dto.UnderwritingCheckResponse;
+import de.hunar.insurance.underwriting.mapper.UnderwritingMapper;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class UnderwritingController {
     private final UnderwritingService service;
+    private final UnderwritingMapper mapper;
 
     /**
      * Evaluates whether a customer and product combination is eligible for policy issuance.
@@ -28,6 +30,6 @@ public class UnderwritingController {
     @SecurityRequirement(name = "basicAuth")
     @PostMapping("/check")
     public UnderwritingCheckResponse check(@Valid @RequestBody UnderwritingCheckRequest request) {
-        return service.check(request);
+        return mapper.toResponse(service.check(request.customerId(), request.productId()));
     }
 }

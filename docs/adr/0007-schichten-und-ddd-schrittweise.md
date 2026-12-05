@@ -23,8 +23,7 @@ controller / dto / mapper  →  application  →  domain
 - Application-Services nehmen eigene Eingabeobjekte entgegen (`…Command`) und liefern
   fachliche Ergebnisse. Sie kennen keine DTOs, Mapper oder Controller.
 - Der Controller übersetzt mit dem Mapper zwischen HTTP-Format und Anwendungsschicht.
-- `ArchitectureTest` (ArchUnit) prüft die Regeln. Jedes umgestellte Modul bekommt
-  dort seine Regeln; begonnen wurde mit `claim`.
+- `ArchitectureTest` (ArchUnit) prüft die Regeln für alle Module.
 - [ADR 0003](0003-persistenzzugriff-im-domain-modul.md) gilt unverändert: JPA-Entities
   und Spring-Data-Repositories bleiben im `domain`-Paket. Das ist keine hexagonale
   Architektur.
@@ -36,7 +35,7 @@ controller / dto / mapper  →  application  →  domain
 | Etappe | Inhalt | Stand |
 | --- | --- | --- |
 | 1 | Anwendungsschicht von `claim` vom API-Format trennen, ArchUnit-Regeln | umgesetzt |
-| 2 | Dasselbe für `policy`, `billing`, `customer`, `product`, `underwriting`, `audit` | offen |
+| 2 | Dasselbe für `policy`, `billing`, `customer`, `product`, `underwriting`, `audit` | umgesetzt |
 | 3 | Taktisches DDD: Wertobjekte, Fachlogik in Aggregaten, Domain-Events | offen |
 | 4 | Strategisches DDD: Glossar, Context Map, Modultests mit `@ApplicationModuleTest` | offen |
 | 5 | Fachliche Lücken: Schadenart gegen Produkt prüfen, Underwriting-Regeln | offen |
@@ -51,9 +50,9 @@ vorgezogen werden.
 - Anwendungsfälle sind ohne HTTP-Typen und ohne Mapper-Mocks testbar.
 - Pro Anwendungsfall entstehen zusätzliche kleine Typen und ein Übersetzungsschritt
   im Controller.
-- `ClaimDetails` enthält die Entity `Claim`. Das Mapping geschieht außerhalb der
-  Transaktion; bekommt `Claim` einmal nachgeladene Beziehungen, muss das Ergebnis
-  vorher vollständig geladen oder in ein reines Wertobjekt überführt werden.
+- Services liefern Entities oder Ergebnisobjekte mit Entities (`ClaimDetails`,
+  `PolicyDetails`). Das Mapping geschieht außerhalb der Transaktion; bekommt eine
+  Entity einmal nachgeladene Beziehungen, muss das Ergebnis vorher vollständig
+  geladen oder in ein reines Wertobjekt überführt werden.
 - Die Anwendungsschicht verwendet weiterhin Spring-Typen wie `Page`, `Pageable` und
   Transaktions- und Security-Klassen.
-- Nicht umgestellte Module folgen bis zu ihrer Etappe dem bisherigen Muster.
