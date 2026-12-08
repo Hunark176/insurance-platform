@@ -1,11 +1,10 @@
 package de.hunar.insurance.shared.config;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -50,7 +49,7 @@ class OpenApiContractExportTest {
                 .as("nullable fields must be marked so generated types allow null")
                 .contains("\"null\"");
 
-        String pretty = objectMapper.copy().enable(SerializationFeature.INDENT_OUTPUT)
+        String pretty = objectMapper.writerWithDefaultPrettyPrinter()
                 .writeValueAsString(contract) + "\n";
         Files.writeString(Path.of("target", "openapi.json"), pretty);
         if (Boolean.getBoolean("openapi.export")) {

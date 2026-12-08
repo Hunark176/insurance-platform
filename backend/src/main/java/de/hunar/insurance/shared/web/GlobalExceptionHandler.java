@@ -44,7 +44,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({DomainException.class, IllegalArgumentException.class})
     ProblemDetail handleDomainError(RuntimeException exception) {
         log.warn("Request rejected by a business rule: {}", exception.getMessage());
-        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, exception.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, exception.getMessage());
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)

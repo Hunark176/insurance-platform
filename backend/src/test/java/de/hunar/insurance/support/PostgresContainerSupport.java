@@ -1,6 +1,6 @@
 package de.hunar.insurance.support;
 
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -11,8 +11,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers(disabledWithoutDocker = true)
 public abstract class PostgresContainerSupport {
     @Container
-    protected static final PostgreSQLContainer<?> POSTGRES =
-            new PostgreSQLContainer<>("postgres:15-alpine")
+    protected static final PostgreSQLContainer POSTGRES =
+            new PostgreSQLContainer("postgres:15-alpine")
                     .withDatabaseName("insurance")
                     .withUsername("insurance")
                     .withPassword("insurance");

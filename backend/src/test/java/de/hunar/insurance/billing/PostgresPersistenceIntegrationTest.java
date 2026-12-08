@@ -20,7 +20,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -49,7 +49,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ActiveProfiles("prod")
 class PostgresPersistenceIntegrationTest {
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:15-alpine");
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:15-alpine");
 
     @Autowired
     private InvoiceRepository invoiceRepository;
@@ -83,7 +83,7 @@ class PostgresPersistenceIntegrationTest {
         Integer appliedMigrations = jdbcTemplate.queryForObject(
                 "select count(*) from flyway_schema_history where success = true",
                 Integer.class);
-        assertThat(appliedMigrations).isEqualTo(19);
+        assertThat(appliedMigrations).isEqualTo(20);
         assertThat(jdbcTemplate.queryForObject(
                 "select count(*) from information_schema.tables where table_name in "
                         + "('event_publication', 'event_publication_archive')",

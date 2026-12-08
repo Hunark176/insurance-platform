@@ -6,7 +6,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.modulith.events.CompletedEventPublications;
-import org.springframework.modulith.events.IncompleteEventPublications;
+import org.springframework.modulith.events.FailedEventPublications;
+import org.springframework.modulith.events.ResubmissionOptions;
 import org.springframework.scheduling.annotation.Scheduled;
 
 import java.time.Duration;
@@ -20,6 +21,13 @@ import java.time.Duration;
  * periodically while the application is running, so a temporary failure (for example a
  * database hiccup) does not leave a claim without payout until the next restart.</p>
  *
+ * <p>Spring Modulith 2 only re-submits publications with status {@code FAILED}. A listener that
+ * throws marks its publication failed right away; a publication left {@code PUBLISHED},
+ * {@code PROCESSING} or {@code RESUBMITTED} by a crash is marked failed by Modulith's staleness
+ * monitor ({@code spring.modulith.events.staleness.*} in {@code application.yml}, set to the same
+ * {@code retry-older-than}). Without that setting such publications would only be retried on
+ * the next restart.</p>
+ *
  * <p>Retrying is safe because the billing listeners are idempotent and backed by unique
  * constraints ({@code payouts.claim_id}, {@code invoices.policy_id}).</p>
  */
@@ -30,7 +38,7 @@ import java.time.Duration;
         matchIfMissing = true)
 public class EventPublicationMaintenance {
 
-    private final IncompleteEventPublications incompletePublications;
+    private final FailedEventPublications failedPublications;
     private final CompletedEventPublications completedPublications;
 
     /** Minimum age before an incomplete publication is retried, so in-flight work is not duplicated. */
@@ -42,13 +50,13 @@ public class EventPublicationMaintenance {
     private Duration completedRetention;
 
     /**
-     * Re-delivers publications whose listener has not completed within {@link #retryOlderThan}.
+     * Re-delivers failed publications that are older than {@link #retryOlderThan}.
      */
     @Scheduled(fixedDelayString = "${insurance.events.maintenance.retry-interval:PT1M}",
             initialDelayString = "${insurance.events.maintenance.retry-interval:PT1M}")
     void retryIncompletePublications() {
         try {
-            incompletePublications.resubmitIncompletePublicationsOlderThan(retryOlderThan);
+            failedPublications.resubmit(ResubmissionOptions.defaults().withMinAge(retryOlderThan));
         } catch (RuntimeException exception) {
             // Never let a failing retry stop the scheduler; the next run tries again.
             log.warn("Retrying incomplete event publications failed: {}", exception.getMessage());

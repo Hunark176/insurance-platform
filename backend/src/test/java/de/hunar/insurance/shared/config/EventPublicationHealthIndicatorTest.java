@@ -3,8 +3,8 @@ package de.hunar.insurance.shared.config;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.actuate.health.Status;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.health.contributor.Status;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
@@ -71,8 +71,9 @@ class EventPublicationHealthIndicatorTest {
 
     private void insertPublication(Instant publishedAt) {
         jdbcTemplate.update("""
-                        insert into event_publication (id, listener_id, event_type, serialized_event, publication_date)
-                        values (?, 'test.Listener.on(java.lang.Object)', 'java.lang.Object', '{}', ?)
+                        insert into event_publication (id, listener_id, event_type, serialized_event, publication_date,
+                                                       status, completion_attempts)
+                        values (?, 'test.Listener.on(java.lang.Object)', 'java.lang.Object', '{}', ?, 'PUBLISHED', 0)
                         """, stuckId, Timestamp.from(publishedAt));
     }
 }
