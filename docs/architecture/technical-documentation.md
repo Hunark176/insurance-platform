@@ -72,14 +72,14 @@ deploybaren Fachservices und keinen Message Broker.
 
 | Bereich            | Technologie                                                              |
 | ------------------ | ------------------------------------------------------------------------ |
-| Backend            | Java 21, Spring Boot 3.5.6, Spring MVC, Spring Data JPA, Hibernate       |
-| Modularchitektur   | Spring Modulith 1.4.4 inkl. JPA Event Publication Registry (Outbox)      |
+| Backend            | Java 21, Spring Boot 4.2, Spring MVC, Spring Data JPA, Hibernate 7       |
+| Modularchitektur   | Spring Modulith 2.2 inkl. JPA Event Publication Registry (Outbox)        |
 | Sicherheit         | Spring Security (HTTP Basic, Methoden-Security), eigener Rate-Limiter    |
 | Persistenz         | PostgreSQL 15 mit Flyway; H2 im Profil `dev`                              |
-| API-Beschreibung   | springdoc-openapi 2.8.13, Swagger UI                                     |
+| API-Beschreibung   | springdoc-openapi 3.2, Swagger UI                                        |
 | Betrieb            | Spring Boot Actuator (Health), strukturierte JSON-Logs (ECS) in `prod`    |
 | Frontend           | Vitest: Login-Speicher, Fehlermeldungen, Claim-Aktionen, Schaden melden (eigene Policen, Idempotency-Key), Storno |
-| Tests              | JUnit 5, Mockito, Spring Modulith Test, Testcontainers 1.21, Awaitility, Vitest 4, Testing Library |
+| Tests              | JUnit 6, Mockito, Spring Modulith Test, Testcontainers 2.0, Awaitility, Vitest 4, Testing Library |
 | API-Typen          | OpenAPI-Vertrag aus dem Backend, TypeScript-Typen per openapi-typescript 7.13 |
 | Auslieferung       | Docker, Docker Compose, Caddy, GitHub Actions, GitHub Container Registry |
 
@@ -328,6 +328,7 @@ Geldbeträge sind `numeric` mit zwei Nachkommastellen bzw. `Money`.
 | V17       | `idempotency_records` für den Idempotency-Key                                  |
 | V18       | `credit_notes` für anteilige Prämiengutschriften                               |
 | V19       | Alle Identifikatoren als UUIDv7; bestehende Daten werden umgewandelt           |
+| V20       | Status und Zustellversuche für Event-Publikationen (Spring Modulith 2)         |
 
 Angewandte Migrationen werden nie geändert; neue Änderungen bekommen eine neue
 Version. `PostgresPersistenceIntegrationTest` führt alle Migrationen gegen

@@ -45,7 +45,7 @@ keine produktionsfertige Versicherungsplattform.
 
 | Bereich             | Technologien                                                                  |
 | ------------------- | ----------------------------------------------------------------------------- |
-| Backend             | Java 21, Spring Boot 3.5, Spring Data JPA, Hibernate, Spring Modulith 1.4     |
+| Backend             | Java 21, Spring Boot 4.2, Spring Data JPA, Hibernate, Spring Modulith 2.2     |
 | API und Sicherheit  | REST, OpenAPI/Swagger, Bean Validation, Spring Security (HTTP Basic, Rollen)  |
 | Datenbanken         | PostgreSQL 15 mit Flyway; H2 für schnelle lokale Entwicklung                  |
 | Frontend            | React 19, TypeScript, Vite, Tailwind CSS                                      |

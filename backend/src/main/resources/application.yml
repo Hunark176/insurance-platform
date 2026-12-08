@@ -6,6 +6,13 @@ spring:
   modulith:
     events:
       republish-outstanding-events-on-restart: true
+      # Spring Modulith 2 re-submits only FAILED publications. A publication a crash left
+      # PUBLISHED/PROCESSING/RESUBMITTED is marked FAILED after this time, so
+      # EventPublicationMaintenance retries it without waiting for a restart.
+      staleness:
+        published: ${insurance.events.maintenance.retry-older-than}
+        processing: ${insurance.events.maintenance.retry-older-than}
+        resubmitted: ${insurance.events.maintenance.retry-older-than}
 logging:
   pattern:
     console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] [%X{requestId:-}] %logger{36} - %msg%n"

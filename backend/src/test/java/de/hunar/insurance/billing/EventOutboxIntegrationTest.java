@@ -16,7 +16,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.events.ApplicationModuleListener;
-import org.springframework.modulith.events.IncompleteEventPublications;
+import org.springframework.modulith.events.FailedEventPublications;
+import org.springframework.modulith.events.ResubmissionOptions;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -52,7 +53,7 @@ class EventOutboxIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
     @Autowired
-    private IncompleteEventPublications incompletePublications;
+    private FailedEventPublications failedPublications;
     @Autowired
     private FlakyListener flakyListener;
 
@@ -87,13 +88,15 @@ class EventOutboxIntegrationTest {
         // The billing listener still works independently of the failing one.
         await().untilAsserted(() -> assertThat(payoutRepository.existsByClaimId(claimId)).isTrue());
 
-        // The outage did not lose the event: it is stored as an incomplete publication.
+        // The outage did not lose the event: it is stored as an incomplete publication, which
+        // Spring Modulith marks FAILED once the listener has thrown (only failed ones are retried).
         assertThat(flakyListener.handledClaimIds()).isEmpty();
         assertThat(publications("FlakyListener", claimId, false)).isEqualTo(1);
+        await().untilAsserted(() -> assertThat(status("FlakyListener", claimId)).isEqualTo("FAILED"));
 
         // After recovery the retry deserializes the stored event and delivers it.
         flakyListener.setFailing(false);
-        incompletePublications.resubmitIncompletePublications(publication -> true);
+        failedPublications.resubmit(ResubmissionOptions.defaults());
 
         await().untilAsserted(() -> {
             assertThat(flakyListener.handledClaimIds()).containsExactly(claimId);
@@ -118,6 +121,14 @@ class EventOutboxIntegrationTest {
                           and completion_date is %s null
                         """.formatted(completed ? "not" : ""),
                 Integer.class, "%" + listener + "%", "%\"claimId\":\"" + claimId + "\"%");
+    }
+
+    private String status(String listener, UUID claimId) {
+        return jdbcTemplate.queryForObject("""
+                        select status from event_publication
+                        where listener_id like ? and serialized_event like ?
+                        """,
+                String.class, "%" + listener + "%", "%\"claimId\":\"" + claimId + "\"%");
     }
 
     /**

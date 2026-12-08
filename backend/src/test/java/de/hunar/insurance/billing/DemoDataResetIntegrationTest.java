@@ -13,7 +13,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ActiveProfiles("prod")
 class DemoDataResetIntegrationTest {
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:15-alpine");
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:15-alpine");
 
     private static final FileSystemResource RESET_SQL = new FileSystemResource("../ops/reset-demo-data.sql");
     private static final FileSystemResource DEMO_DATA = new FileSystemResource("src/main/resources/db/dev-data.sql");

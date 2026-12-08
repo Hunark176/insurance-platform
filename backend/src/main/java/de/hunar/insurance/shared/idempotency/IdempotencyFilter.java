@@ -1,6 +1,6 @@
 package de.hunar.insurance.shared.idempotency;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
@@ -128,7 +128,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
     private void answerExisting(HttpServletRequest request, HttpServletResponse response, IdempotencyRecord existing,
                                 String requestHash) throws IOException {
         if (!existing.getRequestHash().equals(requestHash)) {
-            problem(request, response, HttpStatus.UNPROCESSABLE_ENTITY,
+            problem(request, response, HttpStatus.UNPROCESSABLE_CONTENT,
                     "Idempotency-Key was already used for a different request");
             return;
         }
