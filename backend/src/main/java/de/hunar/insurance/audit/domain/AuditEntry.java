@@ -4,6 +4,7 @@ import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.PreRemove;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -15,7 +16,12 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "audit_entries")
+@Table(
+        name = "audit_entries",
+        // Mirrors Flyway V12; see Claim for why the indexes are declared here as well.
+        indexes = @Index(name = "idx_audit_entity_time",
+                columnList = "entity_type, entity_id, occurred_at desc")
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AuditEntry {
