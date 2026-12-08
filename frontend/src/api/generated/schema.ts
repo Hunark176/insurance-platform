@@ -410,7 +410,7 @@ export interface components {
              * @description Jahreshöchstleistung als Vielfaches der Deckungssumme (z. B. 2 = alle Schäden eines Versicherungsjahres zusammen höchstens 2 × Deckungssumme). Leer = nur Deckungssumme je Schadenfall.
              * @example 2
              */
-            annualAggregateFactor?: number;
+            annualAggregateFactor?: number | null;
             code: string;
             coverageLimit: number;
             name: string;

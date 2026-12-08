@@ -976,7 +976,7 @@
         "type" : "object",
         "properties" : {
           "annualAggregateFactor" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32",
             "description" : "Jahreshöchstleistung als Vielfaches der Deckungssumme (z. B. 2 = alle Schäden eines Versicherungsjahres zusammen höchstens 2 × Deckungssumme). Leer = nur Deckungssumme je Schadenfall.",
             "example" : 2,
