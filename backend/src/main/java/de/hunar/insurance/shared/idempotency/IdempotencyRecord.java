@@ -4,6 +4,7 @@ import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -22,7 +23,11 @@ import java.util.UUID;
  */
 @Getter
 @Entity
-@Table(name = "idempotency_records")
+@Table(
+        name = "idempotency_records",
+        // Mirrors Flyway V17; see Claim for why the indexes are declared here as well.
+        indexes = @Index(name = "idx_idempotency_records_created_at", columnList = "created_at")
+)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class IdempotencyRecord {
     /** Upper bound for stored response bodies; larger responses are not replayed. */

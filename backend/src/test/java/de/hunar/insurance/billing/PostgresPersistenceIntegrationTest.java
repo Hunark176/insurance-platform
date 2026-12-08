@@ -4,6 +4,10 @@ import static de.hunar.insurance.support.TestIds.id;
 import de.hunar.insurance.billing.domain.Invoice;
 import de.hunar.insurance.billing.domain.InvoiceRepository;
 import de.hunar.insurance.shared.domain.Money;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import jakarta.persistence.metamodel.EntityType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledIf;
@@ -21,6 +25,15 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,6 +59,12 @@ class PostgresPersistenceIntegrationTest {
 
     @Autowired
     private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
+    /** The column part of {@code CREATE INDEX ... USING btree (a, b DESC)}. */
+    private static final Pattern INDEX_COLUMNS = Pattern.compile("USING \\w+ \\((.*)\\)$");
 
     @DynamicPropertySource
     static void configurePostgres(DynamicPropertyRegistry registry) {
@@ -82,5 +101,58 @@ class PostgresPersistenceIntegrationTest {
                 invoiceRepository.saveAndFlush(
                         Invoice.create(id(9001), id(7001), Money.eur(new BigDecimal("125.00"))))))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    /**
+     * {@code ddl-auto: validate} checks tables and columns but ignores indexes, so the
+     * {@code @Index} declarations (used by Hibernate to build the H2 schema) and the Flyway
+     * migrations (the real schema) could drift apart unnoticed. This compares both directions
+     * for every table that belongs to one of our entities; indexes that back a primary key or
+     * unique constraint are left out, those are covered by the column mappings.
+     */
+    @Test
+    void declaresExactlyTheIndexesThatFlywayCreates() {
+        Map<String, String> declared = new TreeMap<>();
+        Set<String> entityTables = new TreeSet<>();
+        for (EntityType<?> entity : entityManagerFactory.getMetamodel().getEntities()) {
+            Table table = entity.getJavaType().getAnnotation(Table.class);
+            if (table == null || !entity.getJavaType().getPackageName().startsWith("de.hunar.insurance")) {
+                continue;
+            }
+            entityTables.add(table.name());
+            for (Index index : table.indexes()) {
+                declared.put(index.name(), table.name() + " (" + normalizeColumns(index.columnList()) + ")");
+            }
+        }
+
+        Map<String, String> migrated = new TreeMap<>();
+        jdbcTemplate.query("""
+                select t.relname as table_name, i.relname as index_name,
+                       pg_get_indexdef(ix.indexrelid) as definition
+                from pg_index ix
+                join pg_class i on i.oid = ix.indexrelid
+                join pg_class t on t.oid = ix.indrelid
+                join pg_namespace n on n.oid = t.relnamespace
+                where n.nspname = current_schema()
+                  and not exists (select 1 from pg_constraint c where c.conindid = ix.indexrelid)
+                """, row -> {
+            String tableName = row.getString("table_name");
+            if (entityTables.contains(tableName)) {
+                Matcher columns = INDEX_COLUMNS.matcher(row.getString("definition"));
+                assertThat(columns.find()).as(row.getString("definition")).isTrue();
+                migrated.put(row.getString("index_name"),
+                        tableName + " (" + normalizeColumns(columns.group(1)) + ")");
+            }
+        });
+
+        assertThat(declared).as("@Index declarations compared with the Flyway schema").isEqualTo(migrated);
+    }
+
+    /** Lower-cases and trims the column list; ascending order is PostgreSQL's default and not printed. */
+    private static String normalizeColumns(String columnList) {
+        return Arrays.stream(columnList.split(","))
+                .map(column -> column.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT))
+                .map(column -> column.endsWith(" asc") ? column.substring(0, column.length() - 4) : column)
+                .collect(Collectors.joining(", "));
     }
 }

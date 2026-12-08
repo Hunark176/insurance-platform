@@ -8,6 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import jakarta.validation.constraints.DecimalMin;
@@ -24,7 +25,14 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Entity
-@Table(name = "payouts")
+@Table(
+        name = "payouts",
+        // Mirrors Flyway V6; see Claim for why the indexes are declared here as well.
+        indexes = {
+                @Index(name = "idx_payouts_policy_id", columnList = "policy_id"),
+                @Index(name = "idx_payouts_status", columnList = "status")
+        }
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Payout {

@@ -16,7 +16,11 @@ import java.util.UUID;
  * <p>Customer number and email are unique at the persistence layer.</p>
  */
 @Entity
-@Table(name = "customers")
+@Table(
+        name = "customers",
+        // Mirrors Flyway V4; see Claim for why the indexes are declared here as well.
+        indexes = @Index(name = "idx_customers_active", columnList = "active")
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Customer {

@@ -20,7 +20,11 @@ import java.util.UUID;
  * Defines an insurance product and the default coverage limit and premium copied to new policies.
  */
 @Entity
-@Table(name = "products")
+@Table(
+        name = "products",
+        // Mirrors Flyway V5; see Claim for why the indexes are declared here as well.
+        indexes = @Index(name = "idx_products_active", columnList = "active")
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Product {

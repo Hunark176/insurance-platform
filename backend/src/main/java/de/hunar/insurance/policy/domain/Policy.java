@@ -24,7 +24,15 @@ import java.util.UUID;
  * Updates are protected from lost writes by optimistic locking.</p>
  */
 @Entity
-@Table(name = "policies")
+@Table(
+        name = "policies",
+        // Mirrors Flyway V3; see Claim for why the indexes are declared here as well.
+        indexes = {
+                @Index(name = "idx_policies_customer_id", columnList = "customer_id"),
+                @Index(name = "idx_policies_product_id", columnList = "product_id"),
+                @Index(name = "idx_policies_status", columnList = "status")
+        }
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Policy {

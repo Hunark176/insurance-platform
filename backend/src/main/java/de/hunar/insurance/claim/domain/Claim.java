@@ -40,10 +40,13 @@ import java.util.UUID;
 @EntityListeners(AuditingEntityListener.class)
 @Table(
         name = "claims",
+        // Mirrors the Flyway migrations (V2, V16), which own the schema. Hibernate creates these
+        // indexes only on H2 (dev profile); PostgresPersistenceIntegrationTest compares both.
         indexes = {
-                @Index(name = "idx_claim_policy_id", columnList = "policy_id"),
-                @Index(name = "idx_claim_status", columnList = "status"),
-                @Index(name = "idx_claim_created_at", columnList = "created_at")
+                @Index(name = "idx_claims_policy_id", columnList = "policy_id"),
+                @Index(name = "idx_claims_status_created_at", columnList = "status, created_at"),
+                @Index(name = "idx_claims_policy_status_occurred_on",
+                        columnList = "policy_id, status, occurred_on")
         }
 )
 public class Claim {
