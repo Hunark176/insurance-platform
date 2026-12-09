@@ -48,8 +48,7 @@ begrenzt Anfragen je Client-IP. Details in Abschnitt 9 der
 
 ## Profile
 
-Das Standardprofil `dev` verwendet eine eingebettete H2-Datenbank ohne Flyway
-zur schnellen Entwicklung. Die Profile `local` und `prod` verwenden
-PostgreSQL 15 und Flyway; die Migrationen liegen unter
-`backend/src/main/resources/db/migration` und werden in der CI gegen
-PostgreSQL geprüft.
+Das Standardprofil `local` und das Profil `prod` verwenden PostgreSQL 15 und Flyway;
+die Migrationen liegen unter `backend/src/main/resources/db/migration`. Es gibt
+keine zweite Datenbank: Auch alle Tests laufen gegen PostgreSQL (Testcontainers)
+und prüfen damit die echten Migrationen.

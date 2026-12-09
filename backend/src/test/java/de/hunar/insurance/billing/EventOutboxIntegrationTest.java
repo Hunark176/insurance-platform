@@ -37,7 +37,6 @@ import static org.awaitility.Awaitility.await;
  */
 @SpringBootTest
 @TestPropertySource(properties = {
-        "insurance.dev.h2.tcp.enabled=false",
         // The scheduled retry is disabled so the test controls re-delivery explicitly.
         "insurance.events.maintenance.enabled=false"
 })

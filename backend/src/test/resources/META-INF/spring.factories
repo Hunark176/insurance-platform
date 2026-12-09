@@ -1,0 +1,2 @@
+# Runs every Spring test against one shared PostgreSQL container (see SharedPostgres).
+org.springframework.context.ApplicationContextInitializer=de.hunar.insurance.support.SharedPostgres

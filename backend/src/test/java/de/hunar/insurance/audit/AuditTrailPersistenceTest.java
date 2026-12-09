@@ -12,7 +12,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -21,12 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DataJpaTest(properties = {
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.flyway.enabled=false",
-        "spring.sql.init.mode=never"
-})
-@ActiveProfiles("audit-test")
+@DataJpaTest
 @Import({AuditTrailService.class, AuditTrailPersistenceTest.ClockConfiguration.class})
 class AuditTrailPersistenceTest {
     @Autowired

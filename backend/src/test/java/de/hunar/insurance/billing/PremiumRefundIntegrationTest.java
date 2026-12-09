@@ -24,7 +24,6 @@ import static org.awaitility.Awaitility.await;
  */
 @SpringBootTest
 @TestPropertySource(properties = {
-        "insurance.dev.h2.tcp.enabled=false",
         "insurance.events.maintenance.enabled=false"
 })
 class PremiumRefundIntegrationTest {

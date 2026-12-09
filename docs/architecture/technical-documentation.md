@@ -62,8 +62,7 @@ Ereignisse werden in derselben Transaktion wie die fachliche Änderung in einer
 | Caddy (Produktion)    | TLS, Auslieferung des Frontends, Reverse Proxy für `/api`, Swagger | Ports 80/443                           |
 | Vite (Entwicklung)    | Dev-Server, leitet `/api` an das Backend weiter                    | Port 5173                              |
 | Spring-Boot-Anwendung | REST, Geschäftsregeln, Modulkommunikation, Persistenz, Outbox       | Port 8080 (in Produktion nur intern)   |
-| PostgreSQL 15         | Datenbank für `local`, `prod` und Integrationstests                 | JDBC                                   |
-| H2                    | In-Memory-Datenbank des Standardprofils `dev`                      | `jdbc:h2:mem:insurance`                |
+| PostgreSQL 15         | Einzige Datenbank: lokal, Produktion und alle Tests (Testcontainers)| JDBC                                   |
 
 Alle Fachmodule laufen in **einem** Java-Prozess. Es gibt keine separat
 deploybaren Fachservices und keinen Message Broker.
@@ -75,7 +74,7 @@ deploybaren Fachservices und keinen Message Broker.
 | Backend            | Java 21, Spring Boot 4.2, Spring MVC, Spring Data JPA, Hibernate 7       |
 | Modularchitektur   | Spring Modulith 2.2 inkl. JPA Event Publication Registry (Outbox)        |
 | Sicherheit         | Spring Security (HTTP Basic, Methoden-Security), eigener Rate-Limiter    |
-| Persistenz         | PostgreSQL 15 mit Flyway; H2 im Profil `dev`                              |
+| Persistenz         | PostgreSQL 15 mit Flyway (lokal, Produktion und Tests)                    |
 | API-Beschreibung   | springdoc-openapi 3.2, Swagger UI                                        |
 | Betrieb            | Spring Boot Actuator (Health), strukturierte JSON-Logs (ECS) in `prod`    |
 | Frontend           | Vitest: Login-Speicher, Fehlermeldungen, Claim-Aktionen, Schaden melden (eigene Policen, Idempotency-Key), Storno |
@@ -331,20 +330,29 @@ Geldbeträge sind `numeric` mit zwei Nachkommastellen bzw. `Money`.
 | V20       | Status und Zustellversuche für Event-Publikationen (Spring Modulith 2)         |
 
 Angewandte Migrationen werden nie geändert; neue Änderungen bekommen eine neue
-Version. `PostgresPersistenceIntegrationTest` führt alle Migrationen gegen
-PostgreSQL 15 aus und startet die Anwendung mit `ddl-auto: validate`; in der CI
-wird der Test nie übersprungen.
+Version. Alle Tests laufen gegen PostgreSQL 15 in einem Testcontainer: Flyway
+legt das Schema an, Hibernate prüft es mit `ddl-auto: validate`. Der
+`PostgresPersistenceIntegrationTest` vergleicht außerdem die `@Index`-Angaben
+der Entities mit den Indexen der Migrationen.
 
 ### 8.3 Profile
 
-| Profil           | Datenbank                  | Schema                          | Zusatz                                        |
-| ---------------- | -------------------------- | ------------------------------- | --------------------------------------------- |
-| `dev` (Standard) | H2 `jdbc:h2:mem:insurance` | Hibernate `create-drop`, kein Flyway | Seed `db/dev-data.sql`; H2-TCP-Server auf 9123 |
-| `local`          | PostgreSQL `localhost:5432` | Flyway, Hibernate `validate`    | lokales Compose                               |
-| `prod`           | PostgreSQL per Umgebung    | Flyway, Hibernate `validate`    | JSON-Logs; V10 lädt Demodaten                 |
+| Profil             | Datenbank                    | Schema                       | Zusatz                                   |
+| ------------------ | ---------------------------- | ---------------------------- | ---------------------------------------- |
+| `local` (Standard) | PostgreSQL `localhost:5432`  | Flyway, Hibernate `validate` | `docker compose up -d postgres`; V10 lädt Demodaten |
+| `prod`             | PostgreSQL per Umgebung      | Flyway, Hibernate `validate` | JSON-Logs; V10 lädt Demodaten            |
 
-Das Profil `dev` verwendet kein Flyway; Migrationen werden deshalb über den
-PostgreSQL-Integrationstest und das Profil `local` geprüft.
+Es gibt keine zweite Datenbank. Die Tests verwenden das Profil `local` mit
+einem Testcontainer; die Verbindung setzt `SharedPostgres` (ein Container für
+die ganze Suite). Tests mit dem Profil `prod` starten einen eigenen Container,
+weil sie die Datenbank ganz verändern (Reset der Demodaten, Migration eines
+alten Schemas).
+
+**Testdaten:** Weil alle Tests dieselbe Datenbank nutzen, bleiben committete
+Daten eines Tests für spätere Tests sichtbar. Tests, die auf genau die
+Demodaten zählen (`InsurancePlatformApplicationTests`), stellen sie vorher mit
+`ops/reset-demo-data.sql` und `db/demo-data.sql` wieder her; Tests ohne
+umgebende Transaktion räumen ihre Daten selbst auf.
 
 ## 9. Sicherheit
 
@@ -390,13 +398,16 @@ zählt also auch fehlgeschlagene Logins. Hinter Caddy wird die Client-IP aus
 ### 10.1 Lokale Entwicklung
 
 ```powershell
-# Backend auf Port 8080 (Profil dev mit H2)
+# PostgreSQL für die Entwicklung (Port 5432)
+docker compose up -d postgres
+
+# Backend auf Port 8080 (Profil local, Standard)
 backend\mvnw.cmd -f backend\pom.xml spring-boot:run
 
 # Frontend auf Port 5173
 npm run dev
 
-# Optional: PostgreSQL 15 und App mit Profil local
+# Optional: PostgreSQL 15 und App komplett in Docker
 docker compose up --build
 ```
 
@@ -423,7 +434,7 @@ Backup, Demodaten-Reset und PostgreSQL-Upgrade beschreibt die
 
 ### 10.4 Logging und Diagnose
 
-- `dev`/`local`: Textlogs auf Konsole und `logs/insurance-platform.log` (Rotation).
+- `local`: Textlogs auf Konsole und `logs/insurance-platform.log` (Rotation).
 - `prod`: eine JSON-Zeile pro Eintrag (ECS) auf stdout, inkl. `requestId`.
 - API-Aufrufe werden mit Methode, Pfad, Status und Dauer protokolliert.
 - Der Audit-Trail wird mit der Geschäftstransaktion gespeichert; er ist ein
@@ -465,9 +476,9 @@ dass sie zum Backend passen.
 | --------------------------------------------- | ------------------------------------------ |
 | `backend/src/main/java/de/hunar/insurance/`   | Fachmodule und `shared`                    |
 | `backend/src/main/resources/application.yml`  | Basiskonfiguration und Profil `prod`        |
-| `backend/src/main/resources/application-*.yml`| Profile `dev` und `local`                  |
+| `backend/src/main/resources/application-local.yml` | Profil `local`                    |
 | `backend/src/main/resources/db/migration/`    | Flyway-Migrationen                         |
-| `backend/src/main/resources/db/dev-data.sql`  | Demodaten für H2                           |
+| `backend/src/main/resources/db/demo-data.sql` | Demodaten für den Reset (`ops/`) und Tests |
 | `backend/src/test/`                           | Backend-Tests, `config/application.yml` für Testeinstellungen |
 | `frontend/src/`                               | React-Anwendung                            |
 | `Dockerfile`, `frontend/Dockerfile`, `Caddyfile` | Backend-Image, Caddy-Image mit Frontend |

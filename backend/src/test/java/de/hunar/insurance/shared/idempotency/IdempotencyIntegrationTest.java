@@ -40,7 +40,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource(properties = {
-        "insurance.dev.h2.tcp.enabled=false",
         "insurance.events.maintenance.enabled=false",
         "insurance.idempotency.enabled=true"
 })

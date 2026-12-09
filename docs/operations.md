@@ -55,7 +55,7 @@ ops/reset-demo-data.sh --yes
 1. Es schreibt zuerst ein Backup nach `backups/` und bricht ohne Änderung ab,
    wenn das nicht gelingt (die letzten 14 Backups bleiben erhalten).
 2. Danach leert es alle Geschäftstabellen und spielt
-   `backend/src/main/resources/db/dev-data.sql` ein – **in einer einzigen
+   `backend/src/main/resources/db/demo-data.sql` ein – **in einer einzigen
    Transaktion**. Schlägt das Einspielen fehl, wird alles zurückgerollt und
    die bisherigen Daten bleiben. Die Seite ist also nie leer.
 

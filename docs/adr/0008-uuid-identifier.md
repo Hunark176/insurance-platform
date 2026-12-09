@@ -17,7 +17,7 @@ erst in der Datenbank; ein Modul kann vor dem Speichern keine ID vergeben.
   weiter der Erstellung.
 - Die Anwendung vergibt sie (`shared::domain`, `@GeneratedUuidV7`). Für reine
   SQL-Inserts (Demodaten) hat die Datenbank denselben Standardwert
-  (`uuid_v7()`, in H2 über `db/h2-schema.sql`).
+  (`uuid_v7()`, als Standardwert per Flyway `V19`).
 - `V19` wandelt vorhandene Daten um, ohne Zeilen der Fachtabellen zu löschen.
   Die Nummer `n` wird zu `00000000-0000-7000-8000-<n hexadezimal>`, auch im
   Audit-Trail und in gespeicherten Events. Nur der 24-Stunden-Speicher der

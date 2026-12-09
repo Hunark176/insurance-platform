@@ -40,7 +40,7 @@ fi
 ls -1t "$BACKUP_DIR"/insurance-*.dump | tail -n +15 | xargs -r rm --
 
 echo "2/2 Reset demo data (single transaction)"
-cat ops/reset-demo-data.sql backend/src/main/resources/db/dev-data.sql \
+cat ops/reset-demo-data.sql backend/src/main/resources/db/demo-data.sql \
   | "${COMPOSE[@]}" exec -T db sh -c \
       'psql --single-transaction -v ON_ERROR_STOP=1 --quiet -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
