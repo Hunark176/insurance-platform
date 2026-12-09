@@ -12,3 +12,13 @@ spring:
     database:
       # @DataJpaTest must use the PostgreSQL of SharedPostgres, not replace it with an embedded database.
       replace: none
+  modulith:
+    events:
+      # Switches the staleness monitor of Spring Modulith off (it is only active when a time is
+      # configured, see application.yml). It queries the event tables on a background thread, also
+      # right at startup, which would add SQL statements at random to PolicyQueryCountTest.
+      # Nothing in the tests exercises the monitor.
+      staleness:
+        published:
+        processing:
+        resubmitted:
