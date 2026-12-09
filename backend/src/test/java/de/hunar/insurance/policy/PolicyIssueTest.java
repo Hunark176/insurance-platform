@@ -1,5 +1,6 @@
 package de.hunar.insurance.policy;
 
+import de.hunar.insurance.shared.domain.DomainException;
 import de.hunar.insurance.policy.domain.CoveragePeriod;
 import de.hunar.insurance.policy.domain.Policy;
 import de.hunar.insurance.policy.domain.PolicyStatus;
@@ -40,7 +41,7 @@ class PolicyIssueTest {
     @Test
     void aCoveragePeriodMustEndAfterItStarts() {
         assertThatThrownBy(() -> new CoveragePeriod(START, START))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessage("validTo must be after validFrom");
     }
 }
