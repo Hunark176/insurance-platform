@@ -1,6 +1,6 @@
--- Demo data for the H2 dev profile and for ops/reset-demo-data.sh on PostgreSQL.
--- Keep it portable: only SQL that H2 and PostgreSQL both accept (e.g. current_date - n,
--- no dateadd or timestamp arithmetic with integers). DemoDataResetIntegrationTest runs it on PostgreSQL.
+-- Demo data: loaded by ops/reset-demo-data.sh on the production database and by
+-- InsurancePlatformApplicationTests, which counts on exactly this data (the schema itself comes from
+-- Flyway; V10 seeds the same data on a new database). Runs on PostgreSQL, the only database.
 -- Synthetic development data only. All email addresses use the reserved .test domain.
 insert into customers (customer_number, display_name, email, active) values
     ('DEMO-1001', 'Anna Schneider', 'anna.schneider.1001@example.test', true),

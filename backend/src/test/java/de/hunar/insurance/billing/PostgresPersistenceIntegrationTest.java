@@ -10,7 +10,6 @@ import jakarta.persistence.Table;
 import jakarta.persistence.metamodel.EntityType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledIf;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -41,9 +40,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Runs all Flyway migrations against a real PostgreSQL and starts the application with
  * {@code ddl-auto: validate}, so every JPA mapping (including the event outbox tables) must
- * match the migrated schema. Skipped only locally without Docker, never in CI.
+ * match the migrated schema. Starts its own container (see {@code SharedPostgres}).
  */
-@DisabledIf("de.hunar.insurance.support.DockerAvailability#skipLocallyWithoutDocker")
 @Testcontainers
 @SpringBootTest
 @ActiveProfiles("prod")

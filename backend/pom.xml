@@ -90,13 +90,7 @@
 			<artifactId>spring-modulith-starter-jpa</artifactId>
 		</dependency>
 
-		<!-- H2 für Entwicklung und Tests -->
-		<dependency>
-			<groupId>com.h2database</groupId>
-			<artifactId>h2</artifactId>
-		</dependency>
-
-		<!-- PostgreSQL für produktionsnahe Umgebung -->
+		<!-- PostgreSQL: Produktion, lokale Entwicklung (docker compose) und alle Tests (Testcontainers) -->
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>

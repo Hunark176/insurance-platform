@@ -66,11 +66,21 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build backend image
         run: docker build -t insurance-backend:ci .
-      - name: Start container with the in-memory dev profile
+      - name: Start PostgreSQL (same version as production)
         run: |
-          docker run -d --name backend -p 8080:8080 \
-            -e SPRING_PROFILES_ACTIVE=dev \
-            -e INSURANCE_DEV_H2_TCP_ENABLED=false \
+          docker network create ci
+          docker run -d --name db --network ci \
+            -e POSTGRES_DB=insurance -e POSTGRES_USER=insurance -e POSTGRES_PASSWORD=insurance \
+            --health-cmd "pg_isready -U insurance -d insurance" --health-interval 2s --health-retries 30 \
+            postgres:15-alpine
+          until [ "$(docker inspect --format '{{.State.Health.Status}}' db)" = "healthy" ]; do sleep 2; done
+      - name: Start the backend container (Flyway migrates the empty database)
+        run: |
+          docker run -d --name backend --network ci -p 8080:8080 \
+            -e SPRING_PROFILES_ACTIVE=local \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/insurance \
+            -e SPRING_DATASOURCE_USERNAME=insurance \
+            -e SPRING_DATASOURCE_PASSWORD=insurance \
             insurance-backend:ci
       - name: Wait until the Docker healthcheck reports healthy
         run: |

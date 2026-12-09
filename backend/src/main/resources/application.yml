@@ -1,6 +1,6 @@
 spring:
   profiles:
-    default: dev
+    default: local
   # Transactional outbox: deliver events whose listener did not complete
   # (crash, failure) again when the application starts.
   modulith:

@@ -47,7 +47,7 @@ keine produktionsfertige Versicherungsplattform.
 | ------------------- | ----------------------------------------------------------------------------- |
 | Backend             | Java 21, Spring Boot 4.2, Spring Data JPA, Hibernate, Spring Modulith 2.2     |
 | API und Sicherheit  | REST, OpenAPI/Swagger, Bean Validation, Spring Security (HTTP Basic, Rollen)  |
-| Datenbanken         | PostgreSQL 15 mit Flyway; H2 für schnelle lokale Entwicklung                  |
+| Datenbanken         | PostgreSQL 15 mit Flyway (auch lokal und in allen Tests)                      |
 | Frontend            | React 19, TypeScript, Vite, Tailwind CSS                                      |
 | Qualitätssicherung  | JUnit, Mockito, Testcontainers, Awaitility, Vitest, Testing Library, ESLint, Prettier |
 | Betrieb             | Docker, Docker Compose, Caddy, Actuator, GitHub Actions                       |
@@ -71,7 +71,7 @@ Ereignisse, die mit der fachlichen Änderung in einer Outbox gespeichert werden.
 
 - Java 21
 - Node.js 22 oder neuer und npm
-- Docker Desktop (optional, für PostgreSQL und den PostgreSQL-Integrationstest)
+- Docker Desktop (für PostgreSQL beim Entwickeln und für alle Backend-Tests)
 
 ## Lokal starten
 
@@ -81,7 +81,14 @@ Frontend-Abhängigkeiten einmalig installieren:
 npm ci --prefix frontend
 ```
 
-Backend mit dem Standardprofil `dev` (eingebettetes H2) starten:
+PostgreSQL starten (dieselbe Hauptversion wie in Produktion, Zugang `insurance`/`insurance`):
+
+```powershell
+docker compose up -d postgres
+```
+
+Backend mit dem Standardprofil `local` starten; Flyway legt das Schema an und
+lädt beim ersten Start die Demodaten (Migration `V10`):
 
 ```powershell
 .\backend\mvnw.cmd -f backend\pom.xml spring-boot:run
@@ -99,23 +106,22 @@ Das Frontend läuft unter <http://localhost:5173>, Swagger unter
 <http://localhost:8080/swagger-ui.html>. Vite leitet `/api` an das Backend
 weiter.
 
-Das Profil `dev` legt bei jedem Start 50 synthetische Kunden mit Policen,
-Schadenfällen und Abrechnungen neu an; die H2-Datenbank ist flüchtig. Namen
-sind erfunden, E-Mail-Adressen verwenden die reservierte Domain `.test`. Bei
-laufendem Backend ist H2 über TCP-Port `9123` erreichbar
-(`jdbc:h2:tcp://localhost:9123/mem:insurance`), z. B. für IntelliJ Database
-Tools.
+Die Demodaten sind 50 synthetische Kunden mit Policen, Schadenfällen und
+Abrechnungen. Namen sind erfunden, E-Mail-Adressen verwenden die reservierte
+Domain `.test`. Die Daten liegen im Docker-Volume `insurance-postgres15-data`
+und bleiben zwischen den Starts erhalten. Zurücksetzen mit
+`docker compose down -v`, danach `docker compose up -d postgres`. Die Datenbank
+ist unter `localhost:5432` erreichbar (z. B. für IntelliJ Database Tools).
 
-### Mit PostgreSQL
+### Alles in Docker
 
 ```powershell
 docker compose up --build
 ```
 
-Compose startet PostgreSQL 15 und das Backend mit dem Profil `local`; Flyway
-legt das Schema an und lädt die Demodaten (Migration `V10`). Das Frontend
-startet weiterhin separat mit `npm run dev`. Die Daten liegen im Volume
-`insurance-postgres15-data`. Herunterfahren mit `docker compose down`.
+Compose startet PostgreSQL 15 und das Backend (ebenfalls mit dem Profil
+`local`). Das Frontend startet weiterhin separat mit `npm run dev`.
+Herunterfahren mit `docker compose down`.
 
 ## Zugriff und Rollen
 
@@ -152,9 +158,10 @@ npm run test:backend
 ```
 
 `npm run test:backend` ist für PowerShell/Windows eingerichtet; unter
-macOS/Linux `bash backend/mvnw -f backend/pom.xml test`. Der
-PostgreSQL-Integrationstest benötigt Docker und wird lokal ohne Docker
-übersprungen, in der CI nie.
+macOS/Linux `bash backend/mvnw -f backend/pom.xml test`. Alle Backend-Tests
+laufen gegen PostgreSQL 15 in einem Testcontainer (ein Container für die ganze
+Suite), brauchen also ein laufendes Docker – lokal wie in der CI. Es gibt keine
+zweite Datenbank (kein H2), die Tests prüfen damit die echten Flyway-Migrationen.
 
 Die CI prüft bei jedem Pull Request Frontend (Lint, Format, Tests, Build mit
 Typprüfung), Backend (`mvn verify` inklusive PostgreSQL) und baut und startet
@@ -203,7 +210,7 @@ Repository lesbar sein. Caddy holt und erneuert HTTPS-Zertifikate automatisch.
 
 **Demodaten wiederherstellen:** `ops/reset-demo-data.sh --yes` (mit Backup
 vorab, in einer Transaktion, nie automatisch); Details, Backup und Restore in
-der [Betriebsanleitung](docs/operations.md). `dev-data.sql` nicht direkt auf
+der [Betriebsanleitung](docs/operations.md). `demo-data.sql` nicht direkt auf
 eine befüllte Datenbank anwenden – die Kunden-Einfügung ist nicht wiederholbar.
 
 Das PostgreSQL-Volume nicht mit `docker compose down -v` löschen; gelöschte

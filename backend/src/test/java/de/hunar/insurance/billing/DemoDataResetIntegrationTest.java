@@ -1,7 +1,6 @@
 package de.hunar.insurance.billing;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledIf;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ByteArrayResource;
@@ -26,9 +25,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Runs exactly the SQL of {@code ops/reset-demo-data.sh} against PostgreSQL: the reset restores
  * the original demo data, and a failure during the reset leaves the existing data untouched.
- * Skipped only locally without Docker, never in CI.
+ * Needs Docker, like all tests (see {@code SharedPostgres}).
  */
-@DisabledIf("de.hunar.insurance.support.DockerAvailability#skipLocallyWithoutDocker")
 @Testcontainers
 @SpringBootTest
 @ActiveProfiles("prod")
@@ -37,7 +35,7 @@ class DemoDataResetIntegrationTest {
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:15-alpine");
 
     private static final FileSystemResource RESET_SQL = new FileSystemResource("../ops/reset-demo-data.sql");
-    private static final FileSystemResource DEMO_DATA = new FileSystemResource("src/main/resources/db/dev-data.sql");
+    private static final FileSystemResource DEMO_DATA = new FileSystemResource("src/main/resources/db/demo-data.sql");
 
     @Autowired
     private JdbcTemplate jdbcTemplate;

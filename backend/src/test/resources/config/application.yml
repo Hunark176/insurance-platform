@@ -7,3 +7,8 @@ insurance:
   # Enabled explicitly in IdempotencyIntegrationTest; web slice tests do not load its repository.
   idempotency:
     enabled: false
+spring:
+  test:
+    database:
+      # @DataJpaTest must use the PostgreSQL of SharedPostgres, not replace it with an embedded database.
+      replace: none

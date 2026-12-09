@@ -23,7 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest
 @TestPropertySource(properties = {
-        "insurance.dev.h2.tcp.enabled=false",
         "insurance.events.maintenance.enabled=false",
         "spring.jpa.properties.hibernate.generate_statistics=true"
 })

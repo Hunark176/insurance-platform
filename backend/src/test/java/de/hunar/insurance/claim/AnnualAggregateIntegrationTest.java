@@ -36,7 +36,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @SpringBootTest
 @TestPropertySource(properties = {
-        "insurance.dev.h2.tcp.enabled=false",
         "insurance.events.maintenance.enabled=false"
 })
 class AnnualAggregateIntegrationTest {

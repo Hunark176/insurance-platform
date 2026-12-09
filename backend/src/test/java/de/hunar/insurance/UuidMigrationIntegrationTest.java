@@ -2,7 +2,6 @@ package de.hunar.insurance;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledIf;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -16,9 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Migrates a database that already contains data from numeric ids (V18) to UUIDs (V19), the
- * situation of the live system. Skipped only locally without Docker, never in CI.
+ * situation of the live system. Starts its own container (see {@code SharedPostgres}).
  */
-@DisabledIf("de.hunar.insurance.support.DockerAvailability#skipLocallyWithoutDocker")
 @Testcontainers
 class UuidMigrationIntegrationTest {
     @Container

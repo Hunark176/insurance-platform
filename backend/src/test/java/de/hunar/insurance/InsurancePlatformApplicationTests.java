@@ -25,9 +25,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlConfig;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
-import org.springframework.test.context.TestPropertySource;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -37,12 +38,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
 @SpringBootTest
+// Other test classes commit data to the shared database; this class counts on exactly the demo data, so it
+// restores it first (the same two files as the reset on the server, see DemoDataResetIntegrationTest).
+@Sql(scripts = {"file:../ops/reset-demo-data.sql", "classpath:db/demo-data.sql"},
+        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS,
+        config = @SqlConfig(transactionMode = SqlConfig.TransactionMode.ISOLATED))
 @Transactional
-@TestPropertySource(properties = {
-        "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "insurance.dev.h2.tcp.enabled=false"
-})
 class InsurancePlatformApplicationTests {
 
     @Autowired
@@ -243,6 +244,9 @@ class InsurancePlatformApplicationTests {
             }
             firstEntityManager.close();
             secondEntityManager.close();
+            // This test runs without a surrounding transaction, so the claim was committed. The
+            // database is shared with the other tests: remove it again.
+            claimRepository.deleteById(claim.getId());
         }
     }
 
