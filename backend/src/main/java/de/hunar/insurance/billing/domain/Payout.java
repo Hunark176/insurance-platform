@@ -73,7 +73,7 @@ public class Payout {
         this.policyId = Objects.requireNonNull(policyId, "policyId must not be null");
         Money requiredAmount = Objects.requireNonNull(amount, "amount must not be null");
         if (requiredAmount.amount().signum() <= 0) {
-            throw new IllegalArgumentException("amount must be greater than zero");
+            throw new DomainException("amount must be greater than zero");
         }
         this.amount = requiredAmount.amount();
         this.currency = requiredAmount.currency().getCurrencyCode();

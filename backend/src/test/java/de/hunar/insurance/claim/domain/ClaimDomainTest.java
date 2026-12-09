@@ -92,11 +92,11 @@ class ClaimDomainTest {
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("policyId");
         assertThatThrownBy(() -> Claim.create(id(1), LocalDate.now(), ClaimType.AUTO, null, BigDecimal.ZERO))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("amount");
         assertThatThrownBy(() -> Claim.create(id(1), LocalDate.now(), ClaimType.AUTO, "x".repeat(1001),
                 BigDecimal.ONE))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("description");
     }
 

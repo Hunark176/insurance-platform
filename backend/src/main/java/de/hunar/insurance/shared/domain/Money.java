@@ -18,7 +18,7 @@ public record Money(BigDecimal amount, Currency currency) {
         Objects.requireNonNull(amount, "amount must not be null");
         Objects.requireNonNull(currency, "currency must not be null");
         if (amount.signum() < 0) {
-            throw new IllegalArgumentException("amount must not be negative");
+            throw new DomainException("amount must not be negative");
         }
         amount = amount.setScale(2, RoundingMode.HALF_UP);
     }
@@ -29,7 +29,7 @@ public record Money(BigDecimal amount, Currency currency) {
      * @param amount non-negative amount to represent in EUR
      * @return the normalized monetary value
      * @throws NullPointerException if {@code amount} is {@code null}
-     * @throws IllegalArgumentException if {@code amount} is negative
+     * @throws DomainException if {@code amount} is negative
      */
     public static Money eur(BigDecimal amount) {
         return new Money(amount, Currency.getInstance("EUR"));
