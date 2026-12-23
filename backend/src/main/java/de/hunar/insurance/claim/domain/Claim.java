@@ -172,17 +172,17 @@ public class Claim {
      * @throws DomainException if the transition is not permitted or {@code target} is APPROVED
      */
     public void transitionTo(ClaimStatus target) {
+        assertCanTransitionTo(target);
         if (target == ClaimStatus.APPROVED) {
             throw new DomainException("Claims must be approved via approve() so coverage rules are checked");
         }
-        assertCanTransitionTo(target);
         status = target;
     }
 
     /**
      * Approves the claim for a policy without an annual aggregate limit.
      *
-     * @see #approve(BigDecimal, boolean, BigDecimal)
+     * @see #approve(BigDecimal, boolean, BigDecimal)ist
      */
     public void approve(BigDecimal coverageLimit, boolean coveredOnLossDate) {
         approve(coverageLimit, coveredOnLossDate, null);

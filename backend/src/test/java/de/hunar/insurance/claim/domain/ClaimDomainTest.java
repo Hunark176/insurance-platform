@@ -57,6 +57,16 @@ class ClaimDomainTest {
     }
 
     @Test
+    void approvalOfAReceivedClaimReportsTheInvalidTransition() {
+        Claim claim = newClaim();
+
+        assertThatThrownBy(() -> claim.transitionTo(ClaimStatus.APPROVED))
+                .isInstanceOf(DomainException.class)
+                .hasMessageContaining("Ungültiger Status-Übergang");
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.RECEIVED);
+    }
+
+    @Test
     void approvalRequiresCoverageOnTheLossDate() {
         Claim claim = inReview();
 
