@@ -74,6 +74,20 @@ insert into products (code, name, coverage_limit, premium, active)
 select 'RISIKO-LEBEN', 'Risikolebensversicherung', 300000.00, 420.00, true
 where not exists (select 1 from products where code = 'RISIKO-LEBEN');
 
+insert into product_claim_types (product_id, claim_type)
+select p.id, t.claim_type
+from products p
+join (values
+    ('AUTO-KOMFORT', 'AUTO'),
+    ('HAUSRAT-PLUS', 'HOME'),
+    ('PRIVAT-HAFTPFLICHT', 'LIABILITY'),
+    ('RISIKO-LEBEN', 'LIFE'),
+    ('DEMO-COMPREHENSIVE', 'AUTO'),
+    ('DEMO-COMPREHENSIVE', 'HOME'),
+    ('DEMO-COMPREHENSIVE', 'LIABILITY')
+) as t (code, claim_type) on t.code = p.code
+on conflict do nothing;
+
 insert into policies (customer_id, product_id, valid_from, valid_to, coverage_limit, premium, status, version)
 select c.id, p.id,
        current_date - (mod(cast(substring(c.customer_number, 6) as integer), 120) + 165),
@@ -120,6 +134,12 @@ where not exists (
     select 1 from policies existing
     where existing.customer_id = c.id and existing.product_id = p.id
 );
+
+insert into policy_claim_types (policy_id, claim_type)
+select po.id, pct.claim_type
+from policies po
+join product_claim_types pct on pct.product_id = po.product_id
+on conflict do nothing;
 
 insert into claims (policy_id, occurred_on, claim_type, description, amount, status, created_at, updated_at, version)
 select p.id, current_date - 5, 'AUTO', 'Auffahrunfall auf der A2', 3200.50, 'RECEIVED',

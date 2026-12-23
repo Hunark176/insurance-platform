@@ -1,4 +1,4 @@
-package de.hunar.insurance.claim.domain;
+package de.hunar.insurance.shared.domain;
 
 public enum ClaimType {
 

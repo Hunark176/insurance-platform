@@ -208,6 +208,7 @@ Prämie, Storno am letzten Tag keine Gutschrift (`CreditNote.forCancellation`).
 
 - Schadendatum darf nicht in der Zukunft liegen (injizierte UTC-`Clock`).
 - Die übermittelte Kundennummer muss zur Police passen.
+- Die Schadenart muss zu den Schadenarten der Police gehören (`PolicySnapshot.coveredClaimTypes`, kopiert vom Produkt, [ADR 0010](../adr/0010-schadenart-gegen-produkt.md)); geprüft beim Melden und bei der Genehmigung, sonst 422.
 - Eine Police kann nur ausgestellt werden, wenn Underwriting zustimmt und
   `valid_to` nach `valid_from` liegt.
 - Nur eine Auszahlung im Status `CREATED` kann ausgeführt werden.
@@ -256,7 +257,7 @@ Prämie, Storno am letzten Tag keine Gutschrift (`CreditNote.forCancellation`).
 | `GET /api/customers/{id}`                 | Kunde ohne E-Mail                              | öffentlich                     |
 | `POST /api/customers`                     | Kunde anlegen                                  | CLERK, ADMIN                   |
 | `GET /api/products`, `/{id}`              | Produkte                                       | öffentlich                     |
-| `POST /api/products`                      | Produkt anlegen (optional Jahreshöchstleistung) | ADMIN                         |
+| `POST /api/products`                      | Produkt anlegen (Schadenarten Pflicht, optional Jahreshöchstleistung) | ADMIN             |
 | `POST /api/underwriting/check`            | Ausgabeberechtigung prüfen                     | CLERK, ADMIN                   |
 | `GET /api/payouts`                        | Auszahlungen (paginiert)                       | öffentlich                     |
 | `POST /api/payouts/{id}/pay`              | Auszahlung ausführen                           | ADMIN                          |
@@ -298,6 +299,8 @@ speichert `ClaimApprovedEvent` in der Outbox; Billing legt die Auszahlung an.
 | ------------------- | ----------------------------- | --------------------------------------------------------------------------------- |
 | `customers`         | Kundenstamm                   | eindeutige Kundennummer und E-Mail, Name, aktiv                                   |
 | `products`          | Produktkatalog                | eindeutiger Code, Deckungssumme, Prämie, `annual_aggregate_factor`, aktiv          |
+| `product_claim_types` | Schadenarten eines Produkts | Produkt, Schadenart (`AUTO`, `HOME`, `LIFE`, `LIABILITY`)                         |
+| `policy_claim_types`  | Schadenarten einer Police   | Police, Schadenart; bei der Ausstellung vom Produkt kopiert                        |
 | `policies`          | ausgestellte Police           | Kunde, Produkt, Laufzeit, Deckungssumme, Prämie, `annual_aggregate_limit`, Status, `cancelled_on`, Version |
 | `claims`            | Schadenmeldung                | Police, Typ, Beschreibung, Betrag, Status, Schadendatum, `created_at`/`updated_at` (timestamptz), Version |
 | `invoices`          | Rechnung zur Police           | eindeutige Police, Kunde, Betrag, Währung, Status                                 |
@@ -328,6 +331,7 @@ Geldbeträge sind `numeric` mit zwei Nachkommastellen bzw. `Money`.
 | V18       | `credit_notes` für anteilige Prämiengutschriften                               |
 | V19       | Alle Identifikatoren als UUIDv7; bestehende Daten werden umgewandelt           |
 | V20       | Status und Zustellversuche für Event-Publikationen (Spring Modulith 2)         |
+| V21       | Schadenarten je Produkt und Police (`product_claim_types`, `policy_claim_types`, [ADR 0010](../adr/0010-schadenart-gegen-produkt.md)) |
 
 Angewandte Migrationen werden nie geändert; neue Änderungen bekommen eine neue
 Version. Alle Tests laufen gegen PostgreSQL 15 in einem Testcontainer: Flyway

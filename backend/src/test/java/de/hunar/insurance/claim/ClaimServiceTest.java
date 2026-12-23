@@ -8,7 +8,7 @@ import de.hunar.insurance.audit.AuditTrailApi;
 import de.hunar.insurance.claim.domain.Claim;
 import de.hunar.insurance.claim.domain.ClaimRepository;
 import de.hunar.insurance.claim.domain.ClaimStatus;
-import de.hunar.insurance.claim.domain.ClaimType;
+import de.hunar.insurance.shared.domain.ClaimType;
 import de.hunar.insurance.claim.events.ClaimApprovedEvent;
 import de.hunar.insurance.policy.PolicyApi;
 import de.hunar.insurance.policy.PolicySnapshot;
@@ -38,6 +38,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -64,7 +65,7 @@ class ClaimServiceTest {
     private final LocalDate lossDate = LocalDate.of(2026, 9, 20);
     private final PolicySnapshot policy = new PolicySnapshot(id(10), id(20), "C-20", "Test Customer", id(30),
             lossDate.minusMonths(1), lossDate.plusMonths(1),
-            Money.eur(new BigDecimal("100000.00")), null);
+            Money.eur(new BigDecimal("100000.00")), null, EnumSet.allOf(ClaimType.class));
 
     @BeforeEach
     void setUp() {
@@ -208,6 +209,64 @@ class ClaimServiceTest {
     }
 
     @Test
+    void createClaimRejectsClaimTypeThePolicyDoesNotCover() {
+        PolicySnapshot liability = withClaimTypes(ClaimType.LIABILITY);
+        when(policyApi.getSnapshot(policy.id())).thenReturn(liability);
+
+        assertThatThrownBy(() -> claimService.createClaim(validCommand()))
+                .isInstanceOf(DomainException.class)
+                .hasMessageContaining("does not cover claims of type AUTO");
+        verifyNoInteractions(claimRepository);
+    }
+
+    @Test
+    void createClaimAcceptsEveryClaimTypeOfAPolicyWithSeveralClaimTypes() {
+        PolicySnapshot comprehensive = withClaimTypes(ClaimType.AUTO, ClaimType.HOME, ClaimType.LIABILITY);
+        when(policyApi.getSnapshot(policy.id())).thenReturn(comprehensive);
+        when(policyApi.isCoveredOn(policy.id(), lossDate)).thenReturn(true);
+        when(claimRepository.save(any(Claim.class))).thenAnswer(invocation -> {
+            Claim saved = invocation.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", id(1));
+            return saved;
+        });
+
+        for (ClaimType type : List.of(ClaimType.AUTO, ClaimType.HOME, ClaimType.LIABILITY)) {
+            CreateClaimCommand command = new CreateClaimCommand(policy.id(), lossDate, policy.customerNumber(),
+                    type, "Loss", new BigDecimal("100.00"));
+            assertThat(claimService.createClaim(command).claim().getClaimType()).isEqualTo(type);
+        }
+        assertThatThrownBy(() -> claimService.createClaim(new CreateClaimCommand(policy.id(), lossDate,
+                policy.customerNumber(), ClaimType.LIFE, "Loss", new BigDecimal("100.00"))))
+                .isInstanceOf(DomainException.class)
+                .hasMessageContaining("does not cover claims of type LIFE");
+    }
+
+    @Test
+    void approvalRejectsClaimTypeThePolicyDoesNotCover() {
+        Claim claim = reviewClaim(new BigDecimal("500.00"));
+        when(claimRepository.findById(id(7))).thenReturn(Optional.of(claim));
+        when(policyApi.lockForClaimApproval(policy.id())).thenReturn(withClaimTypes(ClaimType.HOME));
+
+        assertThatThrownBy(() -> claimService.updateClaim(id(7), ClaimStatus.APPROVED))
+                .isInstanceOf(DomainException.class)
+                .hasMessageContaining("does not cover claims of type AUTO");
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.IN_REVIEW);
+        verify(claimRepository, never()).save(any());
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void anUncoveredClaimTypeCanStillBeRejected() {
+        Claim claim = reviewClaim(new BigDecimal("500.00"));
+        when(claimRepository.findById(id(7))).thenReturn(Optional.of(claim));
+        when(claimRepository.save(any(Claim.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        claimService.updateClaim(id(7), ClaimStatus.REJECTED);
+
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.REJECTED);
+    }
+
+    @Test
     void approvalRejectsPolicyWithoutCoverageAtLossDate() {
         Claim claim = reviewClaim(new BigDecimal("500.00"));
         when(claimRepository.findById(id(7))).thenReturn(Optional.of(claim));
@@ -273,10 +332,16 @@ class ClaimServiceTest {
         verify(claimRepository, never()).sumApprovedAmount(any(), any(), any());
     }
 
+    private PolicySnapshot withClaimTypes(ClaimType first, ClaimType... more) {
+        return new PolicySnapshot(policy.id(), policy.customerId(), policy.customerNumber(), policy.customerName(),
+                policy.productId(), policy.validFrom(), policy.validTo(), policy.coverageLimit(),
+                policy.annualAggregateLimit(), EnumSet.of(first, more));
+    }
+
     private PolicySnapshot withAnnualAggregate(String limit) {
         return new PolicySnapshot(policy.id(), policy.customerId(), policy.customerNumber(), policy.customerName(),
                 policy.productId(), policy.validFrom(), policy.validTo(), policy.coverageLimit(),
-                Money.eur(new BigDecimal(limit)));
+                Money.eur(new BigDecimal(limit)), policy.coveredClaimTypes());
     }
 
     private CreateClaimCommand validCommand() {
