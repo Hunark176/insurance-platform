@@ -1,5 +1,6 @@
 package de.hunar.insurance.product.domain;
 
+import de.hunar.insurance.shared.domain.ClaimType;
 import de.hunar.insurance.shared.domain.DomainException;
 import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import jakarta.persistence.*;
@@ -13,8 +14,12 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 import java.math.BigDecimal;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -63,6 +68,14 @@ public class Product {
     @Column(name = "annual_aggregate_factor")
     private Integer annualAggregateFactor;
 
+    /** Claim types this product covers; policies copy them at issuance. Never empty. */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "product_claim_types", joinColumns = @JoinColumn(name = "product_id"))
+    @Column(name = "claim_type", nullable = false, length = 20)
+    @Enumerated(EnumType.STRING)
+    @Fetch(FetchMode.SUBSELECT)
+    private Set<ClaimType> claimTypes = EnumSet.noneOf(ClaimType.class);
+
     /** Upper bound for the annual aggregate factor; larger values are not used in practice. */
     public static final int MAX_ANNUAL_AGGREGATE_FACTOR = 10;
 
@@ -91,6 +104,26 @@ public class Product {
      */
     public Product(String code, String name, BigDecimal coverageLimit, BigDecimal premium,
                    Integer annualAggregateFactor) {
+        this(code, name, coverageLimit, premium, annualAggregateFactor, EnumSet.allOf(ClaimType.class));
+    }
+
+    /**
+     * Creates an active product with validated identifiers, monetary terms and covered claim types.
+     *
+     * @param code unique product code
+     * @param name display name
+     * @param coverageLimit positive maximum covered amount per loss
+     * @param premium non-negative premium
+     * @param annualAggregateFactor annual aggregate as multiple of the coverage limit, or {@code null}
+     * @param claimTypes claim types the product covers, at least one
+     * @throws DomainException if text, monetary values, the factor or the claim types violate invariants
+     */
+    public Product(String code, String name, BigDecimal coverageLimit, BigDecimal premium,
+                   Integer annualAggregateFactor, Set<ClaimType> claimTypes) {
+        if (claimTypes == null || claimTypes.isEmpty() || claimTypes.contains(null)) {
+            throw new DomainException("claimTypes must contain at least one claim type");
+        }
+        this.claimTypes = EnumSet.copyOf(claimTypes);
         this.code = requireText(code, "code", 50);
         this.name = requireText(name, "name", 200);
         this.coverageLimit = requireAmount(coverageLimit, "coverageLimit", true);
@@ -101,6 +134,14 @@ public class Product {
                     "annualAggregateFactor must be between 1 and " + MAX_ANNUAL_AGGREGATE_FACTOR);
         }
         this.annualAggregateFactor = annualAggregateFactor;
+    }
+
+    /**
+     * @param claimType claim type to check
+     * @return whether this product covers claims of the given type
+     */
+    public boolean coversClaimType(ClaimType claimType) {
+        return claimTypes.contains(claimType);
     }
 
     private static String requireText(String value, String field, int maxLength) {

@@ -2,6 +2,7 @@ package de.hunar.insurance.policy.domain;
 
 import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import de.hunar.insurance.policy.PolicyYear;
+import de.hunar.insurance.shared.domain.ClaimType;
 import de.hunar.insurance.shared.domain.DomainException;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
@@ -10,10 +11,14 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -66,6 +71,17 @@ public class Policy {
     @Column(name = "annual_aggregate_limit", precision = 19, scale = 2)
     private BigDecimal annualAggregateLimit;
 
+    /**
+     * Claim types covered by this policy, copied from the product at issuance like the
+     * coverage limit, so later product changes do not alter existing contracts.
+     */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "policy_claim_types", joinColumns = @JoinColumn(name = "policy_id"))
+    @Column(name = "claim_type", nullable = false, length = 20)
+    @Enumerated(EnumType.STRING)
+    @Fetch(FetchMode.SUBSELECT)
+    private Set<ClaimType> claimTypes = EnumSet.noneOf(ClaimType.class);
+
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -107,6 +123,32 @@ public class Policy {
      */
     public Policy(UUID customerId, UUID productId, LocalDate validFrom, LocalDate validTo,
                   BigDecimal coverageLimit, BigDecimal premium, BigDecimal annualAggregateLimit) {
+        this(customerId, productId, validFrom, validTo, coverageLimit, premium, annualAggregateLimit,
+                EnumSet.allOf(ClaimType.class));
+    }
+
+    /**
+     * Creates a policy in the active state that covers the given claim types.
+     *
+     * @param customerId customer receiving the coverage
+     * @param productId product whose terms are copied to the policy
+     * @param validFrom first date of the policy term
+     * @param validTo last date of the policy term (inclusive)
+     * @param coverageLimit maximum covered amount per loss
+     * @param premium policy premium
+     * @param annualAggregateLimit maximum total per policy year, or {@code null}
+     * @param claimTypes claim types covered by the policy, at least one
+     * @throws NullPointerException if a required value is {@code null}
+     * @throws DomainException if identifiers, dates, monetary values or claim types are invalid, or
+     *                         the annual aggregate is below the per-loss limit
+     */
+    public Policy(UUID customerId, UUID productId, LocalDate validFrom, LocalDate validTo,
+                  BigDecimal coverageLimit, BigDecimal premium, BigDecimal annualAggregateLimit,
+                  Set<ClaimType> claimTypes) {
+        if (claimTypes == null || claimTypes.isEmpty() || claimTypes.contains(null)) {
+            throw new DomainException("claimTypes must contain at least one claim type");
+        }
+        this.claimTypes = EnumSet.copyOf(claimTypes);
         this.customerId = Objects.requireNonNull(customerId, "customerId must not be null");
         this.productId = Objects.requireNonNull(productId, "productId must not be null");
         this.term = new CoveragePeriod(validFrom, validTo);
@@ -136,7 +178,15 @@ public class Policy {
         Objects.requireNonNull(term, "term must not be null");
         Objects.requireNonNull(terms, "terms must not be null");
         return new Policy(customerId, productId, term.validFrom(), term.validTo(), terms.coverageLimit(),
-                terms.premium(), terms.annualAggregateLimit());
+                terms.premium(), terms.annualAggregateLimit(), terms.claimTypes());
+    }
+
+    /**
+     * @param claimType type of a reported loss
+     * @return whether this policy covers losses of the given type
+     */
+    public boolean coversClaimType(ClaimType claimType) {
+        return claimTypes.contains(claimType);
     }
 
     /** @return first day of the term */

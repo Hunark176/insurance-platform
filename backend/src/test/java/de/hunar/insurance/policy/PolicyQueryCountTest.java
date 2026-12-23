@@ -28,8 +28,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 class PolicyQueryCountTest {
 
-    /** Page and count query for the policies, one batch query each for customers and products. */
-    private static final long MAX_STATEMENTS = 4;
+    /**
+     * Page and count query for the policies, one batch query each for customers and products, and
+     * one query each for the claim types of the policies and of the products.
+     */
+    private static final long MAX_STATEMENTS = 6;
 
     @Autowired
     private PolicyService policyService;
@@ -69,6 +72,6 @@ class PolicyQueryCountTest {
         List<PolicySnapshot> snapshots = policyApi.getSnapshots(ids);
 
         assertThat(snapshots).hasSameSizeAs(ids);
-        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(2);
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(4);
     }
 }

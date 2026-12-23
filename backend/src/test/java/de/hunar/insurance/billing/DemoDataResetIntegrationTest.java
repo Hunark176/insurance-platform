@@ -68,6 +68,23 @@ class DemoDataResetIntegrationTest {
                         + "where pr.code = 'PRIVAT-HAFTPFLICHT' and p.annual_aggregate_limit is null", Integer.class))
                 .as("annual aggregate of liability policies is restored")
                 .isZero();
+        assertThat(jdbcTemplate.queryForObject("""
+                select string_agg(pr.code || '=' || t.types, ';' order by pr.code)
+                from products pr
+                join (select product_id, string_agg(claim_type, ',' order by claim_type) as types
+                      from product_claim_types group by product_id) t on t.product_id = pr.id
+                """, String.class))
+                .as("claim types of the demo products are restored")
+                .isEqualTo("AUTO-KOMFORT=AUTO;DEMO-COMPREHENSIVE=AUTO,HOME,LIABILITY;HAUSRAT-PLUS=HOME;"
+                        + "PRIVAT-HAFTPFLICHT=LIABILITY;RISIKO-LEBEN=LIFE");
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from policies p where not exists "
+                        + "(select 1 from policy_claim_types t where t.policy_id = p.id)", Integer.class))
+                .as("every policy has claim types").isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from claims c where not exists (select 1 from policy_claim_types t "
+                        + "where t.policy_id = c.policy_id and t.claim_type = c.claim_type)", Integer.class))
+                .as("every demo claim has a claim type covered by its policy").isZero();
     }
 
     @Test

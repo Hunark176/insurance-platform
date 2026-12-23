@@ -11,7 +11,7 @@ import de.hunar.insurance.claim.application.ClaimService;
 import de.hunar.insurance.claim.controller.ClaimController;
 import de.hunar.insurance.claim.domain.Claim;
 import de.hunar.insurance.claim.domain.ClaimStatus;
-import de.hunar.insurance.claim.domain.ClaimType;
+import de.hunar.insurance.shared.domain.ClaimType;
 import de.hunar.insurance.claim.mapper.ClaimMapper;
 import de.hunar.insurance.billing.mapper.PayoutMapper;
 import de.hunar.insurance.policy.PolicySnapshot;
@@ -134,7 +134,8 @@ class ApiAuthorizationTest {
         LocalDate lossDate = LocalDate.now().minusDays(1);
         Claim claim = Claim.create(id(1), lossDate, ClaimType.AUTO, null, new BigDecimal("100.00"));
         PolicySnapshot policy = new PolicySnapshot(id(1), id(2), "K-1", "Test Customer", id(3),
-                lossDate.minusMonths(1), lossDate.plusMonths(1), Money.eur(new BigDecimal("1000.00")), null);
+                lossDate.minusMonths(1), lossDate.plusMonths(1), Money.eur(new BigDecimal("1000.00")), null,
+                java.util.EnumSet.allOf(ClaimType.class));
         return new ClaimDetails(claim, policy);
     }
 

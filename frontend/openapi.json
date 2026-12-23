@@ -983,6 +983,17 @@
             "maximum" : 10,
             "minimum" : 1
           },
+          "claimTypes" : {
+            "type" : "array",
+            "description" : "Schadenarten, die das Produkt deckt. Eine Schadenmeldung anderer Art wird abgelehnt. Mindestens eine.",
+            "example" : [ "AUTO" ],
+            "items" : {
+              "type" : "string",
+              "enum" : [ "AUTO", "HOME", "LIFE", "LIABILITY" ]
+            },
+            "minItems" : 1,
+            "uniqueItems" : true
+          },
           "code" : {
             "type" : "string",
             "minLength" : 1
@@ -1000,7 +1011,7 @@
             "minimum" : 0.0
           }
         },
-        "required" : [ "code", "coverageLimit", "name", "premium" ]
+        "required" : [ "claimTypes", "code", "coverageLimit", "name", "premium" ]
       },
       "CreditNoteResponse" : {
         "type" : "object",
@@ -1358,6 +1369,14 @@
             "format" : "date",
             "description" : "Letzter gedeckter Tag einer stornierten Police"
           },
+          "claimTypes" : {
+            "type" : "array",
+            "description" : "Schadenarten, die die Police deckt",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "AUTO", "HOME", "LIFE", "LIABILITY" ]
+            }
+          },
           "coverageLimit" : {
             "type" : "number"
           },
@@ -1408,6 +1427,13 @@
           "annualAggregateFactor" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "claimTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "AUTO", "HOME", "LIFE", "LIABILITY" ]
+            }
           },
           "code" : {
             "type" : "string"

@@ -16,6 +16,8 @@ truncate table
     policies,
     customers,
     products,
+    product_claim_types,
+    policy_claim_types,
     audit_entries,
     event_publication,
     event_publication_archive,

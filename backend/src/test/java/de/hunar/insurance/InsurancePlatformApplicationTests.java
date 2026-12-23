@@ -5,7 +5,7 @@ import de.hunar.insurance.claim.application.ClaimService;
 import de.hunar.insurance.claim.mapper.ClaimMapper;
 import de.hunar.insurance.claim.domain.Claim;
 import de.hunar.insurance.claim.domain.ClaimRepository;
-import de.hunar.insurance.claim.domain.ClaimType;
+import de.hunar.insurance.shared.domain.ClaimType;
 import de.hunar.insurance.claim.domain.ClaimStatus;
 import de.hunar.insurance.claim.dto.ClaimResponse;
 import de.hunar.insurance.claim.dto.CreateClaimRequest;
