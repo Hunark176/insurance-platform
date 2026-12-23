@@ -136,7 +136,8 @@ welche austauschbare Grenze tatsächlich gebraucht wird.
   Schadenereignisprinzip um. Der Application-Service beschafft die Fakten aus
   anderen Modulen, koordiniert Persistenz, Sperren, Audit und Events und
   überlässt die Entscheidung dem Domänenobjekt.
-- Verletzte Fachregeln werfen `DomainException` (HTTP 422). Eine
+- Verletzte Fachregeln und Invarianten der Domänenobjekte (`Policy`, `Claim`,
+  `Customer`, `Product`, `Payout`, `Money`) werfen `DomainException` (HTTP 422). Eine
   `IllegalStateException` gilt als Programmierfehler (HTTP 500).
 - Wertobjekte dort einsetzen, wo sie eine relevante Invariante schützen oder
   wiederkehrende fehleranfällige Verarbeitung vermeiden, wie `Money`.
