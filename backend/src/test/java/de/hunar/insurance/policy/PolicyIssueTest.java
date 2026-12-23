@@ -55,6 +55,14 @@ class PolicyIssueTest {
     }
 
     @Test
+    void issuesAPolicyFromAnImmutableSetOfClaimTypes() {
+        Policy policy = Policy.issue(id(1), id(2), TERM,
+                new ProductTerms(BigDecimal.TEN, BigDecimal.ONE, null, Set.of(ClaimType.LIFE)));
+
+        assertThat(policy.getClaimTypes()).containsExactly(ClaimType.LIFE);
+    }
+
+    @Test
     void aPolicyNeedsAtLeastOneClaimType() {
         assertThatThrownBy(() -> Policy.issue(id(1), id(2), TERM,
                 new ProductTerms(BigDecimal.TEN, BigDecimal.ONE, null, Set.of())))

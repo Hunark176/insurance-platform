@@ -38,6 +38,22 @@ class ProductClaimTypesTest {
     }
 
     @Test
+    void acceptsAnImmutableSetOfClaimTypes() {
+        Product product = product(Set.of(ClaimType.AUTO, ClaimType.HOME));
+
+        assertThat(product.getClaimTypes()).containsExactlyInAnyOrder(ClaimType.AUTO, ClaimType.HOME);
+    }
+
+    @Test
+    void rejectsANullClaimTypeInsideTheSet() {
+        Set<ClaimType> withNull = new java.util.HashSet<>();
+        withNull.add(ClaimType.AUTO);
+        withNull.add(null);
+
+        assertThatThrownBy(() -> product(withNull)).isInstanceOf(DomainException.class);
+    }
+
+    @Test
     void doesNotShareTheCallersSet() {
         Set<ClaimType> given = EnumSet.of(ClaimType.AUTO);
         Product product = product(given);

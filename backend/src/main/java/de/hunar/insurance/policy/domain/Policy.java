@@ -145,7 +145,7 @@ public class Policy {
     public Policy(UUID customerId, UUID productId, LocalDate validFrom, LocalDate validTo,
                   BigDecimal coverageLimit, BigDecimal premium, BigDecimal annualAggregateLimit,
                   Set<ClaimType> claimTypes) {
-        if (claimTypes == null || claimTypes.isEmpty() || claimTypes.contains(null)) {
+        if (claimTypes == null || claimTypes.isEmpty() || claimTypes.stream().anyMatch(Objects::isNull)) {
             throw new DomainException("claimTypes must contain at least one claim type");
         }
         this.claimTypes = EnumSet.copyOf(claimTypes);

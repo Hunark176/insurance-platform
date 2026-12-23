@@ -19,6 +19,7 @@ import org.hibernate.annotations.FetchMode;
 
 import java.math.BigDecimal;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -120,7 +121,7 @@ public class Product {
      */
     public Product(String code, String name, BigDecimal coverageLimit, BigDecimal premium,
                    Integer annualAggregateFactor, Set<ClaimType> claimTypes) {
-        if (claimTypes == null || claimTypes.isEmpty() || claimTypes.contains(null)) {
+        if (claimTypes == null || claimTypes.isEmpty() || claimTypes.stream().anyMatch(Objects::isNull)) {
             throw new DomainException("claimTypes must contain at least one claim type");
         }
         this.claimTypes = EnumSet.copyOf(claimTypes);
