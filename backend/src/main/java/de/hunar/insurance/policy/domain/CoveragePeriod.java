@@ -1,5 +1,6 @@
 package de.hunar.insurance.policy.domain;
 
+import de.hunar.insurance.shared.domain.DomainException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
@@ -22,7 +23,7 @@ public record CoveragePeriod(
         Objects.requireNonNull(validFrom, "validFrom must not be null");
         Objects.requireNonNull(validTo, "validTo must not be null");
         if (!validTo.isAfter(validFrom)) {
-            throw new IllegalArgumentException("validTo must be after validFrom");
+            throw new DomainException("validTo must be after validFrom");
         }
     }
 }

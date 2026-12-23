@@ -98,7 +98,7 @@ Modularer Monolith
 
 **Status:** Erledigt am 12.11.2026
 
-Die Historie V1–V16 ist eindeutig. `PostgresPersistenceIntegrationTest` führt
+Die Historie ist eindeutig (Stand der Umsetzung: V1–V16, aktuell V1–V20). `PostgresPersistenceIntegrationTest` führt
 alle Migrationen gegen PostgreSQL 15 aus und startet die Anwendung mit
 `ddl-auto: validate`. Der Test wurde zuvor in der CI still übersprungen
 (Testcontainers zu alt für das Docker der Runner); seit Testcontainers 1.21.4
@@ -113,7 +113,7 @@ größeren Datenmigrationen.
 **Status:** Erledigt am 12.11.2026
 
 `ddl-auto: validate` gegen PostgreSQL bestätigt Entities und Schema. Das
-H2-Seed (`dev-data.sql`) spiegelt fachlich relevante Migrationen wie V16.
+Demodaten-Skript (`db/demo-data.sql`) läuft gegen PostgreSQL und spiegelt fachlich relevante Migrationen wie V16.
 
 ### R-03 – Authentifizierung und Zugriff pro Kunde
 

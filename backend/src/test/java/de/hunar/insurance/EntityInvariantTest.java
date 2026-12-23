@@ -67,19 +67,19 @@ class EntityInvariantTest {
     @Test
     void constructorsRejectInvalidRequiredValuesAndAmounts() {
         assertThatThrownBy(() -> new Customer(" ", "Customer", "customer@example.test"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(DomainException.class);
         assertThatThrownBy(() -> new Product("P-1", "Product", BigDecimal.ZERO, BigDecimal.ONE))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("coverageLimit");
         assertThatThrownBy(() -> new Product("P-1", "Product", BigDecimal.ONE,
                 new BigDecimal("-0.01")))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("premium");
         assertThatThrownBy(() -> Invoice.create(null, id(1), Money.eur(BigDecimal.ONE)))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("policyId");
         assertThatThrownBy(() -> Payout.create(id(1), id(1), Money.eur(BigDecimal.ZERO)))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("amount");
     }
 

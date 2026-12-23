@@ -1,5 +1,6 @@
 package de.hunar.insurance.customer.domain;
 
+import de.hunar.insurance.shared.domain.DomainException;
 import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
@@ -49,7 +50,7 @@ public class Customer {
      * @param customerNumber unique customer reference
      * @param displayName customer name shown to users
      * @param email customer email address
-     * @throws IllegalArgumentException if a value is blank or exceeds its allowed length
+     * @throws DomainException if a value is blank or exceeds its allowed length
      */
     public Customer(String customerNumber, String displayName, String email) {
         this.customerNumber = requireText(customerNumber, "customerNumber", 50);
@@ -59,7 +60,7 @@ public class Customer {
 
     private static String requireText(String value, String field, int maxLength) {
         if (value == null || value.isBlank() || value.length() > maxLength) {
-            throw new IllegalArgumentException(field + " must be non-blank and at most " + maxLength + " characters");
+            throw new DomainException(field + " must be non-blank and at most " + maxLength + " characters");
         }
         return value;
     }

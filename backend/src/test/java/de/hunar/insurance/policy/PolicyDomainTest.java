@@ -125,11 +125,11 @@ class PolicyDomainTest {
 
         assertThatThrownBy(() -> new Policy(id(1), id(2), start, start,
                 BigDecimal.TEN, BigDecimal.ONE))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("validTo");
         assertThatThrownBy(() -> new Policy(id(1), id(2), start, start.plusDays(1),
                 BigDecimal.ZERO, BigDecimal.ONE))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("coverageLimit");
     }
 }

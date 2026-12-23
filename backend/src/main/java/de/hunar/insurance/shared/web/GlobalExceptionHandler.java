@@ -36,13 +36,15 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Business rule violations (DomainException) and entity invariant checks on input values
-     * (IllegalArgumentException) are client errors. IllegalStateException is deliberately not
-     * mapped here: business state transitions throw DomainException, so an IllegalStateException
-     * indicates a programming error and is reported as 500 by {@link #handleUnexpectedFailure}.
+     * Business rule violations are client errors. They all are {@link DomainException}s: rejected
+     * state transitions as well as violated invariants of entities and value objects (invalid
+     * amounts, dates, text lengths). IllegalArgumentException and IllegalStateException are
+     * deliberately not mapped here: they signal a programming error (or come from a library, with a
+     * message that is not meant for clients) and are reported as 500 by
+     * {@link #handleUnexpectedFailure}. ArchitectureTest keeps the domain code from throwing them.
      */
-    @ExceptionHandler({DomainException.class, IllegalArgumentException.class})
-    ProblemDetail handleDomainError(RuntimeException exception) {
+    @ExceptionHandler(DomainException.class)
+    ProblemDetail handleDomainError(DomainException exception) {
         log.warn("Request rejected by a business rule: {}", exception.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, exception.getMessage());
     }
