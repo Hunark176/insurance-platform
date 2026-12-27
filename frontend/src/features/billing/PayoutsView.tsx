@@ -95,24 +95,24 @@ export function PayoutsView({ onLoginRequired }: PayoutsViewProps) {
               <tbody className="divide-y divide-gray-100">
                 {data.content.map((payout) => (
                   <tr key={payout.id} className="transition-colors hover:bg-gray-50">
-                    <td className="whitespace-nowrap px-6 py-3 font-semibold text-gray-900">
+                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-900">
                       <span title={payout.id}>#{shortId(payout.id)}</span>
                     </td>
-                    <td className="whitespace-nowrap px-6 py-3 text-gray-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700">
                       #{shortId(payout.claimId)}
                     </td>
-                    <td className="whitespace-nowrap px-6 py-3 text-gray-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700">
                       #{shortId(payout.policyId)}
                     </td>
-                    <td className="whitespace-nowrap px-6 py-3 text-right font-semibold text-gray-900">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">
                       {formatCurrency(payout.amount)}
                     </td>
-                    <td className="px-6 py-3">
+                    <td className="px-4 py-3">
                       <Badge tone={payout.status === 'EXECUTED' ? 'green' : 'amber'}>
                         {payout.status === 'EXECUTED' ? 'Ausgezahlt' : 'Zur Auszahlung bereit'}
                       </Badge>
                     </td>
-                    <td className="whitespace-nowrap px-6 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
                       {payout.status === 'CREATED' ? (
                         <button
                           type="button"

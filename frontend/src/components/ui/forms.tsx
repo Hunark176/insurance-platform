@@ -10,7 +10,7 @@ export const secondaryButtonClass =
   'inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60'
 
 export const tableHeadClass =
-  'px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500'
+  'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500'
 
 interface FieldProps {
   label: string

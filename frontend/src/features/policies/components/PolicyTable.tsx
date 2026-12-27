@@ -83,7 +83,7 @@ export function PolicyTable({
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Policen suchen (ID, Kunde, Sparte, Status)..."
+            placeholder="Policen suchen..."
             aria-label="Policen durchsuchen"
             className={`${inputClass} pl-9`}
           />
@@ -132,21 +132,23 @@ export function PolicyTable({
             <tbody className="divide-y divide-gray-100">
               {filteredPolicies.map((policy) => (
                 <tr key={policy.id} className="transition-colors hover:bg-gray-50">
-                  <td className="whitespace-nowrap px-6 py-3 font-semibold text-gray-900">
+                  <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-900">
                     <span title={policy.id}>#{shortId(policy.id)}</span>
                   </td>
-                  <td className="whitespace-nowrap px-6 py-3 text-gray-700">
+                  <td className="whitespace-nowrap px-4 py-3 text-gray-700">
                     {formatCurrency(policy.premium)}
                   </td>
-                  <td className="px-6 py-3 text-gray-700">
-                    <div className="font-medium text-gray-900">{policy.customerName}</div>
+                  <td className="px-4 py-3 text-gray-700">
+                    <div className="whitespace-nowrap font-medium text-gray-900">
+                      {policy.customerName}
+                    </div>
                     <div className="text-xs text-gray-500">{policy.customerNumber}</div>
                     <div className="mt-1 text-sm">{policy.productName}</div>
                   </td>
-                  <td className="whitespace-nowrap px-6 py-3 text-gray-700">
+                  <td className="whitespace-nowrap px-4 py-3 text-gray-700">
                     {formatDate(policy.validFrom)} – {formatDate(policy.validTo)}
                   </td>
-                  <td className="px-6 py-3 text-gray-700">
+                  <td className="px-4 py-3 text-gray-700">
                     <div className="whitespace-nowrap">{formatCurrency(policy.coverageLimit)}</div>
                     {policy.annualAggregateLimit !== null && (
                       <div className="whitespace-nowrap text-xs text-gray-500">
@@ -161,10 +163,10 @@ export function PolicyTable({
                       ))}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-6 py-3">
+                  <td className="whitespace-nowrap px-4 py-3">
                     <Badge tone={STATUS[policy.status].tone}>{STATUS[policy.status].label}</Badge>
                   </td>
-                  <td className="whitespace-nowrap px-6 py-3 text-right">
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <PolicyActions
                         policy={policy}

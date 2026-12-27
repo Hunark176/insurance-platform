@@ -140,32 +140,34 @@ export function ClaimTable({
             <tbody className="divide-y divide-gray-100">
               {filteredClaims.map((claim) => (
                 <tr key={claim.id} className="group transition-colors hover:bg-gray-50">
-                  <td className="whitespace-nowrap px-6 py-3 font-semibold text-gray-900">
+                  <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-900">
                     <span title={claim.id}>#{shortId(claim.id)}</span>
                   </td>
-                  <td className="px-6 py-3">
-                    <div className="font-medium text-gray-900">{claim.customerName}</div>
+                  <td className="px-4 py-3">
+                    <div className="whitespace-nowrap font-medium text-gray-900">
+                      {claim.customerName}
+                    </div>
                     <div className="text-xs text-gray-500">{claim.customerNumber}</div>
                   </td>
-                  <td className="px-6 py-3">
+                  <td className="px-4 py-3">
                     <Badge tone="indigo" title={claim.claimType}>
                       {claimTypeLabel(claim.claimType)}
                     </Badge>
                   </td>
-                  <td className="whitespace-nowrap px-6 py-3 text-gray-700">
+                  <td className="whitespace-nowrap px-4 py-3 text-gray-700">
                     {formatDate(claim.occurredOn)}
                   </td>
-                  <td className="whitespace-nowrap px-6 py-3 text-right font-semibold text-gray-900">
+                  <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">
                     {formatCurrency(claim.amount)}
                   </td>
-                  <td className="whitespace-nowrap px-6 py-3">
+                  <td className="whitespace-nowrap px-4 py-3">
                     <span
                       className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${CLAIM_STATUS_STYLES[claim.status] ?? ''}`}
                     >
                       {CLAIM_STATUS_LABELS[claim.status] ?? claim.status}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-6 py-3 text-right">
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <ClaimActions
                         claim={claim}
@@ -207,7 +209,7 @@ export function ClaimTable({
       )}
 
       {totalClaims > 0 && !loading && (
-        <p className="border-t border-gray-100 bg-gray-50 px-6 py-3 text-sm text-gray-500">
+        <p className="border-t border-gray-100 bg-gray-50 px-4 py-3 text-sm text-gray-500">
           Sortiert nach{' '}
           <strong className="font-medium text-gray-700">
             {sortField === 'id' ? 'ID' : 'Betrag'}

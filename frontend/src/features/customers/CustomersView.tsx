@@ -89,12 +89,12 @@ export function CustomersView() {
               <tbody className="divide-y divide-gray-100">
                 {rows.map((customer) => (
                   <tr key={customer.id} className="transition-colors hover:bg-gray-50">
-                    <td className="whitespace-nowrap px-6 py-3 font-mono text-xs text-gray-700">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-gray-700">
                       {customer.customerNumber}
                     </td>
-                    <td className="px-6 py-3 font-medium text-gray-900">{customer.displayName}</td>
-                    <td className="px-6 py-3 text-gray-600">{customer.email}</td>
-                    <td className="px-6 py-3">
+                    <td className="px-4 py-3 font-medium text-gray-900">{customer.displayName}</td>
+                    <td className="px-4 py-3 text-gray-600">{customer.email}</td>
+                    <td className="px-4 py-3">
                       <Badge tone={customer.active ? 'green' : 'gray'}>
                         {customer.active ? 'Aktiv' : 'Inaktiv'}
                       </Badge>

@@ -53,19 +53,19 @@ export function CreditNotesView() {
               <tbody className="divide-y divide-gray-100">
                 {data.content.map((note) => (
                   <tr key={note.id} className="transition-colors hover:bg-gray-50">
-                    <td className="whitespace-nowrap px-6 py-3 font-semibold text-gray-900">
+                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-900">
                       <span title={note.id}>#{shortId(note.id)}</span>
                     </td>
-                    <td className="whitespace-nowrap px-6 py-3 text-gray-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700">
                       #{shortId(note.policyId)}
                     </td>
-                    <td className="whitespace-nowrap px-6 py-3 text-gray-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700">
                       {formatDateTime(note.createdAt)}
                     </td>
-                    <td className="whitespace-nowrap px-6 py-3 text-gray-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700">
                       {note.creditedDays} von {note.termDays} Tagen
                     </td>
-                    <td className="whitespace-nowrap px-6 py-3 text-right font-semibold text-gray-900">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">
                       {formatCurrency(note.amount)}
                     </td>
                   </tr>
