@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -18,6 +19,7 @@ import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.mockito.ArgumentMatchers.any;
@@ -95,6 +97,25 @@ class ClaimControllerSecurityTest {
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/claims").param("policyId", "not-a-uuid"))
                 .andExpect(status().isBadRequest());
+        verifyNoInteractions(claimService);
+    }
+
+    @Test
+    @WithMockUser(username = "clerk", roles = "CLERK")
+    void amountsWithMoreThanTwoDecimalPlacesAreRejected() throws Exception {
+        mockMvc.perform(post("/api/claims")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "policyId": "%s",
+                                  "occurredOn": "2026-10-03",
+                                  "customerNumber": "DEMO-1001",
+                                  "claimType": "AUTO",
+                                  "amount": 100.555
+                                }
+                                """.formatted(id(1))))
+                .andExpect(status().isBadRequest());
+
         verifyNoInteractions(claimService);
     }
 }
