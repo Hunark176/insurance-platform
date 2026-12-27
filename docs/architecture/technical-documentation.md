@@ -207,6 +207,7 @@ Prämie, Storno am letzten Tag keine Gutschrift (`CreditNote.forCancellation`).
 ### 5.5 Weitere Regeln
 
 - Schadendatum darf nicht in der Zukunft liegen (injizierte UTC-`Clock`).
+- Der Schadenbetrag muss größer als null sein und darf höchstens zwei Nachkommastellen haben (sonst 400).
 - Die übermittelte Kundennummer muss zur Police passen.
 - Eine Police kann nur ausgestellt werden, wenn Underwriting zustimmt und
   `valid_to` nach `valid_from` liegt.

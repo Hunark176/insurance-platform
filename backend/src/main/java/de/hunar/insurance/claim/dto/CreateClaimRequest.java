@@ -3,6 +3,7 @@ package de.hunar.insurance.claim.dto;
 import de.hunar.insurance.claim.domain.ClaimType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
@@ -46,6 +47,8 @@ public record CreateClaimRequest(
 
         @NotNull(message = "Schadenbetrag ist erforderlich")
         @DecimalMin(value = "0.01", message = "Der Schadenbetrag muss größer als null sein")
+        @Digits(integer = 10, fraction = 2,
+                message = "Der Schadenbetrag darf höchstens zwei Nachkommastellen haben")
         @Schema(
                 description = "Geschätzter Schadenbetrag in Euro",
                 example = "500.00",
