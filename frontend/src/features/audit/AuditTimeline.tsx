@@ -1,6 +1,7 @@
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
 import type { AuditEntry } from '@/types/audit'
 import { formatDateTime } from '@/utils/formatters'
+import { parseAuditSummary } from './auditSummary'
 
 const ACTION_TONES: Record<string, BadgeTone> = {
   CREATED: 'green',
@@ -34,7 +35,14 @@ export function AuditTimeline({ entries }: { entries: AuditEntry[] }) {
               {formatDateTime(entry.occurredAt)}
             </time>
           </div>
-          <p className="mt-1 text-sm text-gray-600">{entry.summary}</p>
+          <dl className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {parseAuditSummary(entry.summary).map((part) => (
+              <div key={part.label} className="flex gap-1.5">
+                <dt className="text-gray-500">{part.label}:</dt>
+                <dd className="font-medium text-gray-800">{part.value}</dd>
+              </div>
+            ))}
+          </dl>
           <p className="mt-0.5 font-mono text-xs text-gray-400">Request {entry.requestId}</p>
         </li>
       ))}

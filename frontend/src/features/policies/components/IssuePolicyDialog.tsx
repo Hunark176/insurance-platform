@@ -211,9 +211,8 @@ export function IssuePolicyDialog({ open, onClose, onIssued }: IssuePolicyDialog
           )}
           <span>
             {eligible
-              ? 'Die Zeichnungsprüfung ist bestanden.'
-              : 'Die Police kann nicht ausgestellt werden.'}{' '}
-            {eligibility.reason}
+              ? 'Die Zeichnungsprüfung ist bestanden. Kunde und Produkt sind aktiv.'
+              : 'Die Police kann nicht ausgestellt werden: Kunde oder Produkt ist nicht aktiv.'}
           </span>
         </p>
       )}

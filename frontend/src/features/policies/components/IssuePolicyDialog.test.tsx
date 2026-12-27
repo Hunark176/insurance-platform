@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { configure, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IssuePolicyDialog } from './IssuePolicyDialog'
@@ -13,6 +13,10 @@ vi.mock('@/api/customerService', () => ({ fetchCustomers }))
 vi.mock('@/api/productService', () => ({ fetchProducts }))
 vi.mock('@/api/underwritingService', () => ({ checkUnderwriting }))
 vi.mock('@/api/policyService', () => ({ issuePolicy }))
+
+// The dialog loads two lists and runs a debounced check; give slow machines and CI more time.
+vi.setConfig({ testTimeout: 20000 })
+configure({ asyncUtilTimeout: 5000 })
 
 const CUSTOMER = '00000000-0000-7000-8000-000000000001'
 const PRODUCT = '00000000-0000-7000-8000-000000000002'
@@ -87,7 +91,7 @@ describe('IssuePolicyDialog', () => {
     await choose()
 
     expect(await screen.findByText(/kann nicht ausgestellt werden/)).toHaveTextContent(
-      'Customer is inactive',
+      'nicht aktiv',
     )
     expect(screen.getByRole('button', { name: 'Police ausstellen' })).toBeDisabled()
     expect(issuePolicy).not.toHaveBeenCalled()

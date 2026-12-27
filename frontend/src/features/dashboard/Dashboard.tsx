@@ -7,6 +7,7 @@ import { fetchPolicies } from '@/api/policyService'
 import type { ViewId } from '@/app/navigation'
 import { Card } from '@/components/ui/Card'
 import { Notice } from '@/components/ui/Notice'
+import { HeroBanner } from '@/components/brand/HeroBanner'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Spinner } from '@/components/ui/Spinner'
 import { StatCard } from '@/components/ui/StatCard'
@@ -71,6 +72,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
 
   return (
     <div>
+      <HeroBanner />
       <PageHeader
         title="Übersicht"
         description="Kennzahlen zu Schäden, Policen und Auszahlungen auf einen Blick"

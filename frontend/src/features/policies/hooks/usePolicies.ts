@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { cancelPolicy, fetchPolicies } from '@/api/policyService'
 import { describeApiError } from '@/api/apiErrors'
 import type { Policy } from '@/types/policy'
+import { formatDate } from '@/utils/formatters'
+import { shortId } from '@/utils/ids'
 
 type SortField = 'id' | 'premium'
 type SortDirection = 'asc' | 'desc'
@@ -57,11 +59,11 @@ export function usePolicies() {
       setPolicies((current) => current.map((policy) => (policy.id === id ? updated : policy)))
       setMessage({
         tone: 'success',
-        text: `Police #${id} storniert. Schäden bis einschließlich ${effectiveOn} bleiben gedeckt; die anteilige Prämie wird gutgeschrieben.`,
+        text: `Police #${shortId(id)} storniert. Schäden bis einschließlich ${formatDate(effectiveOn)} bleiben gedeckt; die anteilige Prämie wird gutgeschrieben.`,
       })
       return true
     } catch (error) {
-      setMessage({ tone: 'error', text: `Police #${id}: ${describeApiError(error)}` })
+      setMessage({ tone: 'error', text: `Police #${shortId(id)}: ${describeApiError(error)}` })
       return false
     } finally {
       setCancellingId(null)

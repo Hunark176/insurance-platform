@@ -7,9 +7,9 @@ import { Notice } from '@/components/ui/Notice'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
 import { Spinner } from '@/components/ui/Spinner'
-import { tableHeadClass } from '@/components/ui/forms'
+import { secondaryButtonClass, tableHeadClass } from '@/components/ui/forms'
 import { useRemoteData } from '@/hooks/useRemoteData'
-import { formatCurrency, formatDateTime } from '@/utils/formatters'
+import { countLabel, formatCurrency, formatDateTime } from '@/utils/formatters'
 import { shortId } from '@/utils/ids'
 
 const PAGE_SIZE = 25
@@ -28,7 +28,11 @@ export function CreditNotesView() {
       {error && <Notice tone="error">{error}</Notice>}
       <Card
         title="Gutschriften"
-        description={data ? `${data.totalElements} Gutschriften insgesamt` : undefined}
+        description={
+          data
+            ? `${countLabel(data.totalElements, 'Gutschrift', 'Gutschriften')} insgesamt`
+            : undefined
+        }
       >
         {loading && !data && <Spinner />}
         {data && data.content.length === 0 && (
@@ -36,6 +40,11 @@ export function CreditNotesView() {
             icon={ReceiptText}
             title="Noch keine Gutschriften"
             description="Eine Gutschrift entsteht, sobald eine Police zu einem Datum vor Laufzeitende storniert wird."
+            action={
+              <a href="#/policies" className={secondaryButtonClass}>
+                Zu den Policen
+              </a>
+            }
           />
         )}
         {data && data.content.length > 0 && (

@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
 import { Spinner } from '@/components/ui/Spinner'
 import { inputClass, primaryButtonClass, tableHeadClass } from '@/components/ui/forms'
+import { countLabel } from '@/utils/formatters'
 import { useRemoteData } from '@/hooks/useRemoteData'
 import { CreateCustomerDialog } from './CreateCustomerDialog'
 
@@ -49,7 +50,9 @@ export function CustomersView() {
       {created && <Notice tone="success">{created}</Notice>}
       <Card
         title="Kundenstamm"
-        description={data ? `${data.totalElements} Kunden insgesamt` : undefined}
+        description={
+          data ? `${countLabel(data.totalElements, 'Kunde', 'Kunden')} insgesamt` : undefined
+        }
         actions={
           <div className="relative w-full sm:w-72">
             <Search

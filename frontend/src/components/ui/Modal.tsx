@@ -1,4 +1,5 @@
 import { useEffect, useId, type FormEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
 interface ModalProps {
@@ -43,7 +44,8 @@ export function Modal({
 
   const Container = onSubmit ? 'form' : 'div'
 
-  return (
+  // Rendered under body so dialogs do not inherit styles (e.g. nowrap) of the table cell they are opened from.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
@@ -76,6 +78,7 @@ export function Modal({
         <div className="space-y-4">{children}</div>
         {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
       </Container>
-    </div>
+    </div>,
+    document.body,
   )
 }

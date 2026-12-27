@@ -12,7 +12,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { primaryButtonClass, secondaryButtonClass, tableHeadClass } from '@/components/ui/forms'
 import { useAuth } from '@/features/auth/useAuth'
 import { useRemoteData } from '@/hooks/useRemoteData'
-import { formatCurrency } from '@/utils/formatters'
+import { countLabel, formatCurrency } from '@/utils/formatters'
 import { shortId } from '@/utils/ids'
 
 const PAGE_SIZE = 25
@@ -69,7 +69,11 @@ export function PayoutsView({ onLoginRequired }: PayoutsViewProps) {
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       <Card
         title="Auszahlungen"
-        description={data ? `${data.totalElements} Auszahlungen insgesamt` : undefined}
+        description={
+          data
+            ? `${countLabel(data.totalElements, 'Auszahlung', 'Auszahlungen')} insgesamt`
+            : undefined
+        }
       >
         {loading && !data && <Spinner />}
         {data && data.content.length === 0 && (

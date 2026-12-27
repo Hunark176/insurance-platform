@@ -117,7 +117,7 @@ export function PolicyTable({
                       onClick={() => onSort(field)}
                       className="flex items-center gap-1.5 uppercase tracking-wider hover:text-gray-900"
                     >
-                      {field === 'id' ? 'Policen-ID' : 'Prämie'}
+                      {field === 'id' ? 'ID' : 'Prämie'}
                       <SortIcon active={sortField === field} direction={sortDirection} />
                     </button>
                   </th>
@@ -146,7 +146,8 @@ export function PolicyTable({
                     <div className="mt-1 text-sm">{policy.productName}</div>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-gray-700">
-                    {formatDate(policy.validFrom)} – {formatDate(policy.validTo)}
+                    <div>{formatDate(policy.validFrom)}</div>
+                    <div className="text-xs text-gray-500">bis {formatDate(policy.validTo)}</div>
                   </td>
                   <td className="px-4 py-3 text-gray-700">
                     <div className="whitespace-nowrap">{formatCurrency(policy.coverageLimit)}</div>

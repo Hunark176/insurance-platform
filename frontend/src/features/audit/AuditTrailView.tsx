@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Spinner } from '@/components/ui/Spinner'
 import { Field, inputClass, primaryButtonClass } from '@/components/ui/forms'
 import { useRemoteData } from '@/hooks/useRemoteData'
+import { countLabel } from '@/utils/formatters'
 import { AuditTimeline } from './AuditTimeline'
 
 const AUDIT_ENTITY_TYPES = [
@@ -93,7 +94,7 @@ export function AuditTrailView() {
         )}
         {query !== null && loading && !data && <Spinner />}
         {query !== null && data && (
-          <Card title="Verlauf" description={`${data.totalElements} Einträge`}>
+          <Card title="Verlauf" description={countLabel(data.totalElements, 'Eintrag', 'Einträge')}>
             <AuditTimeline entries={data.content} />
           </Card>
         )}

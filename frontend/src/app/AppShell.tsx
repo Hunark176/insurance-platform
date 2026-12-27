@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import { Menu, ShieldCheck, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
+import { DevelopedBy } from '@/components/brand/DevelopedBy'
+import { Logo, LogoMark } from '@/components/brand/Logo'
 import { UserMenu } from '@/features/auth/UserMenu'
 import { useAuth } from '@/features/auth/useAuth'
 import { NAV_ITEMS, canOpen, type ViewId } from './navigation'
@@ -58,14 +60,8 @@ export function AppShell({ view, onNavigate, onLoginClick, children }: AppShellP
   )
 
   const brand = (
-    <div className="flex items-center gap-3 px-6 py-5">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500 text-white">
-        <ShieldCheck aria-hidden="true" className="h-5 w-5" />
-      </span>
-      <div className="text-left">
-        <p className="text-sm font-semibold leading-tight text-white">Versicherungsplattform</p>
-        <p className="text-xs text-slate-400">Portfolio-Demo</p>
-      </div>
+    <div className="border-b border-slate-800 px-5 py-6">
+      <Logo size={48} />
     </div>
   )
 
@@ -74,9 +70,10 @@ export function AppShell({ view, onNavigate, onLoginClick, children }: AppShellP
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-slate-900 lg:flex">
         {brand}
         {navigation}
-        <p className="border-t border-slate-800 px-6 py-4 text-xs text-slate-500">
-          Demo-Umgebung · Lesen ohne Anmeldung
-        </p>
+        <div className="space-y-3 border-t border-slate-800 p-4">
+          <DevelopedBy />
+          <p className="px-1 text-xs text-slate-500">Demo-Umgebung · Lesen ohne Anmeldung</p>
+        </div>
       </aside>
 
       {menuOpen && (
@@ -89,6 +86,9 @@ export function AppShell({ view, onNavigate, onLoginClick, children }: AppShellP
           <aside className="absolute inset-y-0 left-0 flex w-64 flex-col bg-slate-900 shadow-xl">
             {brand}
             {navigation}
+            <div className="border-t border-slate-800 p-4">
+              <DevelopedBy />
+            </div>
           </aside>
         </div>
       )}
@@ -107,6 +107,7 @@ export function AppShell({ view, onNavigate, onLoginClick, children }: AppShellP
               <Menu aria-hidden="true" className="h-5 w-5" />
             )}
           </button>
+          <LogoMark size={28} className="lg:hidden" />
           <span className="hidden text-sm text-gray-500 lg:block">
             {items.find((item) => item.id === view)?.label}
           </span>
