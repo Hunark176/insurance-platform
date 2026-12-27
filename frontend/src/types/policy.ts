@@ -4,3 +4,4 @@ import type { components } from '@/api/generated/schema'
 export type Policy = components['schemas']['PolicyResponse']
 export type PolicyPage = components['schemas']['PageResponsePolicyResponse']
 export type PolicyStatus = Policy['status']
+export type IssuePolicyRequest = components['schemas']['IssuePolicyRequest']

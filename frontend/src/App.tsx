@@ -1,56 +1,49 @@
-import { useCallback, useState } from 'react'
-import ClaimForm from '@/features/claims/components/ClaimForm'
-import { PolicyManagement } from '@/features/policies/components/PolicyManagement'
+import { useCallback, useEffect, useState } from 'react'
+import { AppShell } from '@/app/AppShell'
+import { NAV_ITEMS, canOpen } from '@/app/navigation'
+import { useHashView } from '@/app/useHashView'
+import { AuditTrailView } from '@/features/audit/AuditTrailView'
 import { LoginDialog } from '@/features/auth/LoginDialog'
-import { UserMenu } from '@/features/auth/UserMenu'
+import { useAuth } from '@/features/auth/useAuth'
+import ClaimForm from '@/features/claims/components/ClaimForm'
+import { CreditNotesView } from '@/features/billing/CreditNotesView'
+import { CustomersView } from '@/features/customers/CustomersView'
+import { Dashboard } from '@/features/dashboard/Dashboard'
+import { PayoutsView } from '@/features/billing/PayoutsView'
+import { PolicyManagement } from '@/features/policies/components/PolicyManagement'
+import { ProductsView } from '@/features/products/ProductsView'
 
 function App() {
-  const [activeView, setActiveView] = useState<'claims' | 'policies'>('claims')
+  const { session } = useAuth()
+  const [view, setView] = useHashView()
   const [loginOpen, setLoginOpen] = useState(false)
   const openLogin = useCallback(() => setLoginOpen(true), [])
   const closeLogin = useCallback(() => setLoginOpen(false), [])
 
+  // A view that needs a role is not shown after logging out; fall back to the overview.
+  const roles = session?.roles ?? []
+  const item = NAV_ITEMS.find((candidate) => candidate.id === view)
+  const allowed = item !== undefined && canOpen(item, roles)
+  useEffect(() => {
+    if (!allowed && view !== 'dashboard') {
+      setView('dashboard')
+    }
+  }, [allowed, view, setView])
+
   return (
-    <main>
-      <nav className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-6 py-3 sm:grid sm:grid-cols-[1fr_auto_1fr]">
-        <span className="hidden text-xs text-gray-400 sm:block">
-          Demo-Umgebung · Lesen ohne Anmeldung
-        </span>
-        <div className="flex gap-3">
-          <button
-            type="button"
-            aria-pressed={activeView === 'claims'}
-            onClick={() => setActiveView('claims')}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
-              activeView === 'claims' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            Schadenfälle
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeView === 'policies'}
-            onClick={() => setActiveView('policies')}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
-              activeView === 'policies'
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            Policen
-          </button>
-        </div>
-        <div className="flex justify-end">
-          <UserMenu onLoginClick={openLogin} />
-        </div>
-      </nav>
-      {activeView === 'claims' ? (
-        <ClaimForm onLoginRequired={openLogin} />
-      ) : (
-        <PolicyManagement onLoginRequired={openLogin} />
-      )}
+    <>
+      <AppShell view={allowed ? view : 'dashboard'} onNavigate={setView} onLoginClick={openLogin}>
+        {(!allowed || view === 'dashboard') && <Dashboard onNavigate={setView} />}
+        {allowed && view === 'claims' && <ClaimForm onLoginRequired={openLogin} />}
+        {allowed && view === 'policies' && <PolicyManagement onLoginRequired={openLogin} />}
+        {allowed && view === 'products' && <ProductsView onLoginRequired={openLogin} />}
+        {allowed && view === 'customers' && <CustomersView />}
+        {allowed && view === 'payouts' && <PayoutsView onLoginRequired={openLogin} />}
+        {allowed && view === 'creditNotes' && <CreditNotesView />}
+        {allowed && view === 'audit' && <AuditTrailView />}
+      </AppShell>
       <LoginDialog open={loginOpen} onClose={closeLogin} />
-    </main>
+    </>
   )
 }
 

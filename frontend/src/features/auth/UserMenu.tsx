@@ -25,7 +25,7 @@ export function UserMenu({ onLoginClick }: UserMenuProps) {
       <span className="text-gray-600">
         <span className="font-medium text-gray-900">{session.username}</span>
         {session.roles.length > 0 && (
-          <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-200">
+          <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
             {session.roles.map((role) => ROLE_LABELS[role] ?? role).join(', ')}
           </span>
         )}

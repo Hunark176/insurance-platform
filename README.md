@@ -35,11 +35,14 @@ Demo-Zugänge: `customer`/`customer`, `clerk`/`clerk`, `admin`/`admin`
 - Rollen (Kunde, Sachbearbeitung, Admin), **Eigentumsprüfung** für Kunden,
   Rate-Limit, Audit-Trail und **Idempotency-Key** gegen doppelte Meldungen
 
-Die Weboberfläche zeigt Schadenfälle und Policen, bietet Login mit
-Demo-Zugängen, Schadenmeldung, Statuswechsel für Schadenfälle und
-Policenstornierung. Alle weiteren Funktionen sind
-über die REST-API und Swagger verfügbar. Das Projekt ist eine Portfolio-Demo,
-keine produktionsfertige Versicherungsplattform.
+Die Weboberfläche hat eine Seitenleiste mit acht Bereichen: Übersicht
+(Kennzahlen), Schadenfälle (melden, Statuswechsel), Policen (ausstellen mit
+Zeichnungsprüfung, stornieren), Produkte (mit gedeckten Schadenarten, anlegen),
+Kunden, Auszahlungen (ausführen), Gutschriften und Audit-Trail. Kunden und
+Audit-Trail sind nur mit der passenden Rolle sichtbar. Der Verlauf eines
+Schadens oder einer Police öffnet sich für Administratoren direkt in der Tabelle.
+Login mit Demo-Zugängen ist mit einem Klick möglich. Das Projekt ist eine
+Portfolio-Demo, keine produktionsfertige Versicherungsplattform.
 
 ## Tech-Stack
 

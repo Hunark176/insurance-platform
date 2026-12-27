@@ -3,6 +3,7 @@ import { createClaim } from '@/api/claimService'
 import { describeApiError } from '@/api/apiErrors'
 import { fetchPolicies } from '@/api/policyService'
 import { useAuth } from '@/features/auth/useAuth'
+import { ALL_CLAIM_TYPES, CLAIM_TYPE_LABELS } from '@/features/claims/claimTypes'
 import type { Claim, ClaimType } from '@/types/claim'
 import type { Policy } from '@/types/policy'
 import { todayIso } from '@/utils/dates'
@@ -14,13 +15,6 @@ interface ReportClaimDialogProps {
   onClose: () => void
   onReported: (claim: Claim) => void
 }
-
-const CLAIM_TYPES: { value: ClaimType; label: string }[] = [
-  { value: 'AUTO', label: 'Kfz' },
-  { value: 'HOME', label: 'Hausrat / Wohngebäude' },
-  { value: 'LIABILITY', label: 'Haftpflicht' },
-  { value: 'LIFE', label: 'Leben' },
-]
 
 export function ReportClaimDialog({ open, onClose, onReported }: ReportClaimDialogProps) {
   const { session } = useAuth()
@@ -67,9 +61,9 @@ export function ReportClaimDialog({ open, onClose, onReported }: ReportClaimDial
   const selectedPolicy = policies.find((policy) => policy.id === policyId)
   // Only the claim types of the selected policy are offered; a choice that does not fit a newly
   // selected policy falls back to its first claim type.
-  const availableTypes = CLAIM_TYPES.filter((type) =>
-    selectedPolicy?.claimTypes.includes(type.value),
-  )
+  const availableTypes = ALL_CLAIM_TYPES.filter((value) =>
+    selectedPolicy?.claimTypes.includes(value),
+  ).map((value) => ({ value, label: CLAIM_TYPE_LABELS[value] }))
   const effectiveClaimType = availableTypes.some((type) => type.value === claimType)
     ? claimType
     : (availableTypes[0]?.value ?? claimType)
@@ -226,7 +220,7 @@ export function ReportClaimDialog({ open, onClose, onReported }: ReportClaimDial
           <button
             type="submit"
             disabled={submitting || !selectedPolicy}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Wird gesendet…' : 'Schaden melden'}
           </button>
