@@ -232,7 +232,7 @@ Prämie, Storno am letzten Tag keine Gutschrift (`CreditNote.forCancellation`).
 |    500 | unerwarteter Fehler, z. B. `IllegalStateException` (Programmierfehler)    |
 
 - Zeitpunkte sind UTC-Instants mit `Z` (z. B. `2026-09-24T17:00:00Z`), Daten
-  ISO-Daten (`2026-09-24`). IDs sind numerische Datenbank-IDs.
+  ISO-Daten (`2026-09-24`). IDs sind UUIDv7 ([ADR 0008](../adr/0008-uuid-identifier.md)).
 - Auch 401/403 der Security-Filterkette kommen als `ProblemDetail`.
 - Jeder Request erhält eine `X-Request-Id`, die auch im Log steht.
 - Listen sind paginiert: `page` (ab 0) und `size` (1–100, Standard 20), Antwort

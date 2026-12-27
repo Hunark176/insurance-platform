@@ -324,7 +324,7 @@ class InsurancePlatformApplicationTests {
 		UUID nonExistingId = id(999_998);
 
 		// When + Then:
-		// getClaimById(...) muss eine IllegalArgumentException werfen
+		// getClaimById(...) muss eine ResourceNotFoundException werfen
 		assertThatThrownBy(() ->
 				claimService.getClaimById(nonExistingId)
 		).isInstanceOf(ResourceNotFoundException.class)

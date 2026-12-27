@@ -102,7 +102,7 @@ public class Policy {
      * @param premium policy premium
      * @param annualAggregateLimit maximum total per policy year, or {@code null}
      * @throws NullPointerException if a required value is {@code null}
-     * @throws IllegalArgumentException if identifiers, dates, or monetary values are invalid, or
+     * @throws DomainException if identifiers, dates, or monetary values are invalid, or
      *                                  the annual aggregate is below the per-loss limit
      */
     public Policy(UUID customerId, UUID productId, LocalDate validFrom, LocalDate validTo,
@@ -115,7 +115,7 @@ public class Policy {
         if (annualAggregateLimit != null) {
             requireAmount(annualAggregateLimit, "annualAggregateLimit", true);
             if (annualAggregateLimit.compareTo(this.coverageLimit) < 0) {
-                throw new IllegalArgumentException("annualAggregateLimit must not be below the coverage limit");
+                throw new DomainException("annualAggregateLimit must not be below the coverage limit");
             }
         }
         this.annualAggregateLimit = annualAggregateLimit;
@@ -130,7 +130,7 @@ public class Policy {
      * @param term term of the policy
      * @param terms product conditions to copy into the policy
      * @return a new, unsaved, active policy
-     * @throws IllegalArgumentException if identifiers or monetary values are invalid
+     * @throws DomainException if identifiers or monetary values are invalid
      */
     public static Policy issue(UUID customerId, UUID productId, CoveragePeriod term, ProductTerms terms) {
         Objects.requireNonNull(term, "term must not be null");
@@ -155,7 +155,7 @@ public class Policy {
      *
      * @param date date within or after the start of the term
      * @return first and last day (inclusive) of that policy year
-     * @throws IllegalArgumentException if the date lies before the start of the term
+     * @throws DomainException if the date lies before the start of the term
      */
     public PolicyYear policyYearOf(LocalDate date) {
         return PolicyYear.containing(getValidFrom(), date);
@@ -218,7 +218,7 @@ public class Policy {
     private static BigDecimal requireAmount(BigDecimal value, String field, boolean mustBePositive) {
         if (value == null || (mustBePositive ? value.signum() <= 0 : value.signum() < 0)
                 || value.scale() > 2 || value.precision() - value.scale() > 17) {
-            throw new IllegalArgumentException(field + " must fit a decimal with at most 2 decimal places");
+            throw new DomainException(field + " must fit a decimal with at most 2 decimal places");
         }
         return value;
     }

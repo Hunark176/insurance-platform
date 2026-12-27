@@ -104,7 +104,7 @@ public class Claim {
      * @param description optional description, limited to 1,000 characters
      * @param amount reported amount, which must be greater than zero
      * @throws NullPointerException if a required value is {@code null}
-     * @throws IllegalArgumentException if an identifier, amount, or description is invalid
+     * @throws DomainException if an identifier, amount, or description is invalid
      */
     private Claim(UUID policyId, LocalDate occurredOn, ClaimType claimType, String description, BigDecimal amount) {
         this.policyId = Objects.requireNonNull(policyId, "policyId must not be null");
@@ -112,10 +112,10 @@ public class Claim {
         this.claimType = Objects.requireNonNull(claimType, "claimType must not be null");
         this.amount = Objects.requireNonNull(amount, "amount must not be null");
         if (amount.signum() <= 0) {
-            throw new IllegalArgumentException("amount must be greater than zero");
+            throw new DomainException("amount must be greater than zero");
         }
         if (description != null && description.length() > 1000) {
-            throw new IllegalArgumentException("description must not exceed 1000 characters");
+            throw new DomainException("description must not exceed 1000 characters");
         }
         this.description = description;
     }
@@ -130,7 +130,7 @@ public class Claim {
      * @param amount reported loss amount
      * @return a new, unsaved claim
      * @throws NullPointerException if a required value is {@code null}
-     * @throws IllegalArgumentException if an identifier or amount is invalid
+     * @throws DomainException if an identifier or amount is invalid
      */
     public static Claim create(
             UUID policyId,
@@ -172,17 +172,17 @@ public class Claim {
      * @throws DomainException if the transition is not permitted or {@code target} is APPROVED
      */
     public void transitionTo(ClaimStatus target) {
+        assertCanTransitionTo(target);
         if (target == ClaimStatus.APPROVED) {
             throw new DomainException("Claims must be approved via approve() so coverage rules are checked");
         }
-        assertCanTransitionTo(target);
         status = target;
     }
 
     /**
      * Approves the claim for a policy without an annual aggregate limit.
      *
-     * @see #approve(BigDecimal, boolean, BigDecimal)
+     * @see #approve(BigDecimal, boolean, BigDecimal)ist
      */
     public void approve(BigDecimal coverageLimit, boolean coveredOnLossDate) {
         approve(coverageLimit, coveredOnLossDate, null);

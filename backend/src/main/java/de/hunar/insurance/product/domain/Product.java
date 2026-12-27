@@ -1,5 +1,6 @@
 package de.hunar.insurance.product.domain;
 
+import de.hunar.insurance.shared.domain.DomainException;
 import de.hunar.insurance.shared.domain.GeneratedUuidV7;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
@@ -72,7 +73,7 @@ public class Product {
      * @param name display name
      * @param coverageLimit positive maximum covered amount per loss
      * @param premium non-negative premium
-     * @throws IllegalArgumentException if text or monetary values violate product invariants
+     * @throws DomainException if text or monetary values violate product invariants
      */
     public Product(String code, String name, BigDecimal coverageLimit, BigDecimal premium) {
         this(code, name, coverageLimit, premium, null);
@@ -86,7 +87,7 @@ public class Product {
      * @param coverageLimit positive maximum covered amount per loss
      * @param premium non-negative premium
      * @param annualAggregateFactor annual aggregate as multiple of the coverage limit, or {@code null}
-     * @throws IllegalArgumentException if text, monetary values or the factor violate product invariants
+     * @throws DomainException if text, monetary values or the factor violate product invariants
      */
     public Product(String code, String name, BigDecimal coverageLimit, BigDecimal premium,
                    Integer annualAggregateFactor) {
@@ -96,7 +97,7 @@ public class Product {
         this.premium = requireAmount(premium, "premium", false);
         if (annualAggregateFactor != null
                 && (annualAggregateFactor < 1 || annualAggregateFactor > MAX_ANNUAL_AGGREGATE_FACTOR)) {
-            throw new IllegalArgumentException(
+            throw new DomainException(
                     "annualAggregateFactor must be between 1 and " + MAX_ANNUAL_AGGREGATE_FACTOR);
         }
         this.annualAggregateFactor = annualAggregateFactor;
@@ -104,7 +105,7 @@ public class Product {
 
     private static String requireText(String value, String field, int maxLength) {
         if (value == null || value.isBlank() || value.length() > maxLength) {
-            throw new IllegalArgumentException(field + " must be non-blank and at most " + maxLength + " characters");
+            throw new DomainException(field + " must be non-blank and at most " + maxLength + " characters");
         }
         return value;
     }
@@ -112,7 +113,7 @@ public class Product {
     private static BigDecimal requireAmount(BigDecimal value, String field, boolean mustBePositive) {
         if (value == null || (mustBePositive ? value.signum() <= 0 : value.signum() < 0)
                 || value.scale() > 2 || value.precision() - value.scale() > 17) {
-            throw new IllegalArgumentException(field + " must fit a non-negative decimal with at most 2 decimal places");
+            throw new DomainException(field + " must fit a non-negative decimal with at most 2 decimal places");
         }
         return value;
     }

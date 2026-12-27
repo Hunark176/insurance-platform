@@ -1,5 +1,6 @@
 package de.hunar.insurance.policy;
 
+import de.hunar.insurance.shared.domain.DomainException;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -47,6 +48,6 @@ class PolicyYearTest {
     @Test
     void datesBeforeThePolicyStartHaveNoPolicyYear() {
         assertThatThrownBy(() -> PolicyYear.containing(LocalDate.of(2026, 1, 1), LocalDate.of(2025, 12, 31)))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(DomainException.class);
     }
 }

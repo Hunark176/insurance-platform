@@ -1,5 +1,6 @@
 package de.hunar.insurance.policy;
 
+import de.hunar.insurance.shared.domain.DomainException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
@@ -21,7 +22,7 @@ public record PolicyYear(LocalDate start, LocalDate end) {
         Objects.requireNonNull(start, "start must not be null");
         Objects.requireNonNull(end, "end must not be null");
         if (end.isBefore(start)) {
-            throw new IllegalArgumentException("end must not be before start");
+            throw new DomainException("end must not be before start");
         }
     }
 
@@ -31,13 +32,13 @@ public record PolicyYear(LocalDate start, LocalDate end) {
      * @param policyStart first day of the policy term
      * @param date date to locate
      * @return the containing policy year
-     * @throws IllegalArgumentException if {@code date} lies before {@code policyStart}
+     * @throws DomainException if {@code date} lies before {@code policyStart}
      */
     public static PolicyYear containing(LocalDate policyStart, LocalDate date) {
         Objects.requireNonNull(policyStart, "policyStart must not be null");
         Objects.requireNonNull(date, "date must not be null");
         if (date.isBefore(policyStart)) {
-            throw new IllegalArgumentException("date must not be before the policy start");
+            throw new DomainException("date must not be before the policy start");
         }
         long year = ChronoUnit.YEARS.between(policyStart, date);
         // YEARS.between can be one short around 29 February; move forward until the date fits.

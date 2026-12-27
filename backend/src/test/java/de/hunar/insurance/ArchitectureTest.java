@@ -5,6 +5,9 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
+import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
+import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
@@ -31,6 +34,17 @@ class ArchitectureTest {
             .that().resideInAPackage("..application..")
             .should().dependOnClassesThat()
             .haveFullyQualifiedName("de.hunar.insurance.shared.web.PageResponse");
+
+    /**
+     * A violated business rule or invariant is a {@code DomainException}, which the API reports as
+     * 422. An IllegalArgumentException would be reported as 500 (programming error), so the code that
+     * enforces the rules must not throw it. Catching one, for example around UUID.fromString, is fine.
+     */
+    @ArchTest
+    static final ArchRule businessRulesThrowDomainExceptions = noClasses()
+            .that().resideInAnyPackage("..domain..", "..application..", "de.hunar.insurance.policy")
+            .should().callConstructorWhere(target(owner(assignableTo(IllegalArgumentException.class))))
+            .because("business rules and invariants signal violations with DomainException");
 
     @ArchTest
     static final ArchRule domainDoesNotKnowTheApiDocumentation = noClasses()

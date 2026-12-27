@@ -57,6 +57,16 @@ class ClaimDomainTest {
     }
 
     @Test
+    void approvalOfAReceivedClaimReportsTheInvalidTransition() {
+        Claim claim = newClaim();
+
+        assertThatThrownBy(() -> claim.transitionTo(ClaimStatus.APPROVED))
+                .isInstanceOf(DomainException.class)
+                .hasMessageContaining("Ungültiger Status-Übergang");
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.RECEIVED);
+    }
+
+    @Test
     void approvalRequiresCoverageOnTheLossDate() {
         Claim claim = inReview();
 
@@ -92,11 +102,11 @@ class ClaimDomainTest {
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("policyId");
         assertThatThrownBy(() -> Claim.create(id(1), LocalDate.now(), ClaimType.AUTO, null, BigDecimal.ZERO))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("amount");
         assertThatThrownBy(() -> Claim.create(id(1), LocalDate.now(), ClaimType.AUTO, "x".repeat(1001),
                 BigDecimal.ONE))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("description");
     }
 
