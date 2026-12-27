@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -35,7 +36,7 @@ public class ProductService implements ProductApi {
     @Transactional
     public Product create(CreateProductCommand command) {
         Product product = repository.save(new Product(command.code(), command.name(), command.coverageLimit(), command.premium(),
-                command.annualAggregateFactor()));
+                command.annualAggregateFactor(), command.claimTypes()));
         auditTrail.record("CREATED", "PRODUCT", product.getId().toString(),
                 "product created", auditTrail.captureContext());
         log.info("Product created: productId={}", product.getId());
@@ -87,6 +88,7 @@ public class ProductService implements ProductApi {
 
     private static ProductSummary summary(Product product) {
         return new ProductSummary(product.getId(), product.getCode(), product.getName(), product.getCoverageLimit(),
-                product.getPremium(), product.isActive(), product.getAnnualAggregateFactor());
+                product.getPremium(), product.isActive(), product.getAnnualAggregateFactor(),
+                Set.copyOf(product.getClaimTypes()));
     }
 }

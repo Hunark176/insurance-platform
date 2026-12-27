@@ -1,9 +1,11 @@
 package de.hunar.insurance.policy;
 
+import de.hunar.insurance.shared.domain.ClaimType;
 import de.hunar.insurance.shared.domain.Money;
 
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -19,6 +21,7 @@ import java.util.UUID;
  * @param coverageLimit maximum amount covered per loss
  * @param annualAggregateLimit maximum total for all losses of one policy year, or {@code null}
  *                             if only the per-loss limit applies
+ * @param coveredClaimTypes claim types the policy covers
  */
 public record PolicySnapshot(
         UUID id,
@@ -29,8 +32,17 @@ public record PolicySnapshot(
         LocalDate validFrom,
         LocalDate validTo,
         Money coverageLimit,
-        Money annualAggregateLimit
+        Money annualAggregateLimit,
+        Set<ClaimType> coveredClaimTypes
 ) {
+    /**
+     * @param claimType type of a reported loss
+     * @return whether the policy covers losses of this type
+     */
+    public boolean coversClaimType(ClaimType claimType) {
+        return coveredClaimTypes.contains(claimType);
+    }
+
     /**
      * @return the annual aggregate limit, if the policy has one
      */

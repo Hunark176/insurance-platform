@@ -28,6 +28,7 @@ sind die einzige gepflegte Fassung; der Code ist bei Abweichungen maßgeblich.
 | [0006](adr/0006-idempotency-key.md) | Idempotency-Key für schreibende API-Aufrufe |
 | [0007](adr/0007-schichten-und-ddd-schrittweise.md) | Clean-Architecture-Schichten und DDD schrittweise vertiefen |
 | [0008](adr/0008-uuid-identifier.md) | UUIDv7 statt fortlaufender Nummern als Identifikatoren |
+| [0010](adr/0010-schadenart-gegen-produkt.md) | Schadenart gegen das Produkt prüfen |
 
 Neue ADRs bekommen die nächste freie Nummer und werden hier eingetragen.
 

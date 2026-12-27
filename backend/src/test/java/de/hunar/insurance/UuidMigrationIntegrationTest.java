@@ -60,7 +60,7 @@ class UuidMigrationIntegrationTest {
                 .containsExactly("uuid");
         assertThat(jdbc.queryForObject("select count(*) from pg_constraint where contype = 'f' "
                 + "and confrelid in ('customers'::regclass, 'products'::regclass, 'policies'::regclass)",
-                Integer.class)).isEqualTo(3);
+                Integer.class)).isEqualTo(5); // + product_claim_types and policy_claim_types (V21)
 
         assertThat(jdbc.queryForObject("select entity_id || ' ' || summary from audit_entries "
                 + "where entity_type = 'PAYOUT'", String.class))

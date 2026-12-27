@@ -1,6 +1,7 @@
 package de.hunar.insurance.claim.domain;
 
 import de.hunar.insurance.shared.domain.GeneratedUuidV7;
+import de.hunar.insurance.shared.domain.ClaimType;
 import de.hunar.insurance.shared.domain.DomainException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -182,7 +183,8 @@ public class Claim {
     /**
      * Approves the claim for a policy without an annual aggregate limit.
      *
-     * @see #approve(BigDecimal, boolean, BigDecimal)ist
+     * @see #approve(BigDecimal, boolean, BigDecimal)
+     *
      */
     public void approve(BigDecimal coverageLimit, boolean coveredOnLossDate) {
         approve(coverageLimit, coveredOnLossDate, null);

@@ -8,6 +8,7 @@ import de.hunar.insurance.claim.events.ClaimApprovedEvent;
 import de.hunar.insurance.policy.PolicyApi;
 import de.hunar.insurance.policy.PolicySnapshot;
 import de.hunar.insurance.policy.PolicyYear;
+import de.hunar.insurance.shared.domain.ClaimType;
 import de.hunar.insurance.shared.domain.DomainException;
 import de.hunar.insurance.shared.domain.Money;
 import de.hunar.insurance.shared.security.CustomerAccessPolicy;
@@ -120,6 +121,7 @@ public class ClaimService {
         if (!policy.customerNumber().equals(command.customerNumber())) {
             throw new DomainException("Customer does not match the supplied policy");
         }
+        requireClaimTypeCovered(policy, command.claimType());
         if (!policyApi.isCoveredOn(command.policyId(), command.occurredOn())) {
             throw new DomainException("Policy did not provide coverage on the date of loss");
         }
@@ -154,6 +156,8 @@ public class ClaimService {
             // Lock the policy first: concurrent approvals for the same policy then run one after
             // another, and each one sees the amounts approved by the others.
             PolicySnapshot policy = policyApi.lockForClaimApproval(claim.getPolicyId());
+            // Claims reported before the claim type check existed may not match their policy.
+            requireClaimTypeCovered(policy, claim.getClaimType());
             boolean covered = policyApi.isCoveredOn(claim.getPolicyId(), claim.getOccurredOn());
             // The policy module supplies the facts; the Claim aggregate enforces the rules.
             claim.approve(policy.coverageLimit().amount(), covered,
@@ -190,12 +194,19 @@ public class ClaimService {
         return withPolicy(updateClaim(id, newStatus));
     }
 
+    private static void requireClaimTypeCovered(PolicySnapshot policy, ClaimType claimType) {
+        if (claimType != null && !policy.coversClaimType(claimType)) {
+            throw new DomainException("Policy does not cover claims of type " + claimType);
+        }
+    }
+
     /**
      * Calculates how much of the annual aggregate is still available in the policy year of the
      * loss. Claims count towards the year of their loss date, not of their approval.
      *
      * @return the remaining amount, or {@code null} if the policy has no annual aggregate
      */
+
     private BigDecimal remainingAnnualAggregate(PolicySnapshot policy, LocalDate lossDate) {
         return policy.annualAggregate()
                 .map(limit -> {

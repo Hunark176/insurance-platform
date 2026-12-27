@@ -411,6 +411,13 @@ export interface components {
              * @example 2
              */
             annualAggregateFactor?: number | null;
+            /**
+             * @description Schadenarten, die das Produkt deckt. Eine Schadenmeldung anderer Art wird abgelehnt. Mindestens eine.
+             * @example [
+             *       "AUTO"
+             *     ]
+             */
+            claimTypes: ("AUTO" | "HOME" | "LIFE" | "LIABILITY")[];
             code: string;
             coverageLimit: number;
             name: string;
@@ -565,6 +572,8 @@ export interface components {
              * @description Letzter gedeckter Tag einer stornierten Police
              */
             cancelledOn: string | null;
+            /** @description Schadenarten, die die Police deckt */
+            claimTypes: ("AUTO" | "HOME" | "LIFE" | "LIABILITY")[];
             coverageLimit: number;
             /** Format: uuid */
             customerId: string;
@@ -587,6 +596,7 @@ export interface components {
             active: boolean;
             /** Format: int32 */
             annualAggregateFactor: number;
+            claimTypes: ("AUTO" | "HOME" | "LIFE" | "LIABILITY")[];
             code: string;
             coverageLimit: number;
             /** Format: uuid */

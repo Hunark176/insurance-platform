@@ -6,7 +6,7 @@ import de.hunar.insurance.billing.domain.InvoiceStatus;
 import de.hunar.insurance.billing.domain.Payout;
 import de.hunar.insurance.billing.domain.PayoutStatus;
 import de.hunar.insurance.claim.domain.Claim;
-import de.hunar.insurance.claim.domain.ClaimType;
+import de.hunar.insurance.shared.domain.ClaimType;
 import de.hunar.insurance.customer.domain.Customer;
 import de.hunar.insurance.policy.domain.Policy;
 import de.hunar.insurance.policy.domain.PolicyStatus;

@@ -1,6 +1,6 @@
 package de.hunar.insurance.claim.application;
 
-import de.hunar.insurance.claim.domain.ClaimType;
+import de.hunar.insurance.shared.domain.ClaimType;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

@@ -5,10 +5,13 @@ import de.hunar.insurance.claim.application.ClaimService;
 import de.hunar.insurance.claim.mapper.ClaimMapper;
 import de.hunar.insurance.claim.domain.Claim;
 import de.hunar.insurance.claim.domain.ClaimRepository;
-import de.hunar.insurance.claim.domain.ClaimType;
+import de.hunar.insurance.shared.domain.ClaimType;
 import de.hunar.insurance.claim.domain.ClaimStatus;
 import de.hunar.insurance.claim.dto.ClaimResponse;
 import de.hunar.insurance.claim.dto.CreateClaimRequest;
+import de.hunar.insurance.policy.application.IssuePolicyCommand;
+import de.hunar.insurance.product.application.CreateProductCommand;
+import de.hunar.insurance.product.application.ProductService;
 import de.hunar.insurance.policy.application.PolicyService;
 import de.hunar.insurance.policy.domain.Policy;
 import de.hunar.insurance.policy.domain.PolicyRepository;
@@ -54,6 +57,9 @@ class InsurancePlatformApplicationTests {
 
     @Autowired
     private PolicyService policyService;
+
+    @Autowired
+    private ProductService productService;
 
     @Autowired
     private PolicyRepository policyRepository;
@@ -298,6 +304,83 @@ class InsurancePlatformApplicationTests {
                 .isEqualTo(ClaimStatus.RECEIVED);
     }
 
+
+    @Test
+    @WithMockUser(username = "clerk", roles = "CLERK")
+    void claimOfAnotherLineOfBusinessIsRejectedForADemoPolicy() {
+        UUID householdPolicy = jdbcTemplate.queryForObject(
+                "select p.id from policies p join products pr on pr.id = p.product_id "
+                        + "where pr.code = 'HAUSRAT-PLUS' limit 1", UUID.class);
+        String customerNumber = jdbcTemplate.queryForObject(
+                "select c.customer_number from policies p join customers c on c.id = p.customer_id "
+                        + "where p.id = ?", String.class, householdPolicy);
+
+        assertThatThrownBy(() -> claimService.createClaim(claimMapper.toCommand(new CreateClaimRequest(
+                householdPolicy, LocalDate.now(), customerNumber, ClaimType.AUTO, "Falsche Schadenart",
+                new BigDecimal("100.00")))))
+                .isInstanceOf(DomainException.class)
+                .hasMessageContaining("does not cover claims of type AUTO");
+        assertThat(claimService.createClaim(claimMapper.toCommand(new CreateClaimRequest(
+                householdPolicy, LocalDate.now(), customerNumber, ClaimType.HOME, "Passende Schadenart",
+                new BigDecimal("100.00")))).claim().getStatus()).isEqualTo(ClaimStatus.RECEIVED);
+    }
+
+    @Test
+    @WithMockUser(username = "clerk", roles = "CLERK")
+    void aPolicyWithSeveralClaimTypesAcceptsEachOfThem() {
+        UUID policyId = jdbcTemplate.queryForObject(
+                "select p.id from policies p join products pr on pr.id = p.product_id "
+                        + "where pr.code = 'DEMO-COMPREHENSIVE' limit 1", UUID.class);
+        String customerNumber = jdbcTemplate.queryForObject(
+                "select c.customer_number from policies p join customers c on c.id = p.customer_id "
+                        + "where p.id = ?", String.class, policyId);
+
+        for (ClaimType type : new ClaimType[] {ClaimType.AUTO, ClaimType.HOME, ClaimType.LIABILITY}) {
+            assertThat(claimService.createClaim(claimMapper.toCommand(new CreateClaimRequest(
+                    policyId, LocalDate.now(), customerNumber, type, "Mehrere Arten", new BigDecimal("100.00"))))
+                    .claim().getClaimType()).isEqualTo(type);
+        }
+        assertThatThrownBy(() -> claimService.createClaim(claimMapper.toCommand(new CreateClaimRequest(
+                policyId, LocalDate.now(), customerNumber, ClaimType.LIFE, "Nicht gedeckt", new BigDecimal("100.00")))))
+                .isInstanceOf(DomainException.class)
+                .hasMessageContaining("does not cover claims of type LIFE");
+    }
+
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void aCreatedProductPersistsItsClaimTypes() {
+        UUID productId = productService.create(new CreateProductCommand("TEST-" + UUID.randomUUID(), "Test Product",
+                new BigDecimal("1000.00"), new BigDecimal("10.00"), null,
+                java.util.Set.of(ClaimType.HOME, ClaimType.LIABILITY))).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(productService.findById(productId).claimTypes())
+                .containsExactlyInAnyOrder(ClaimType.HOME, ClaimType.LIABILITY);
+        assertThat(jdbcTemplate.queryForList(
+                "select claim_type from product_claim_types where product_id = ? order by claim_type",
+                String.class, productId)).containsExactly("HOME", "LIABILITY");
+    }
+    @Test
+    @WithMockUser(username = "clerk", roles = "CLERK")
+    void anIssuedPolicyCopiesTheClaimTypesOfItsProductFromTheDatabase() {
+        UUID customerId = jdbcTemplate.queryForObject(
+                "select id from customers where customer_number = 'DEMO-1030'", UUID.class);
+        UUID productId = jdbcTemplate.queryForObject(
+                "select id from products where code = 'RISIKO-LEBEN'", UUID.class);
+
+        UUID policyId = policyService.issue(new IssuePolicyCommand(customerId, productId,
+                LocalDate.now(), LocalDate.now().plusYears(1))).policy().getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(policyRepository.findById(policyId).orElseThrow().getClaimTypes())
+                .containsExactly(ClaimType.LIFE);
+        assertThat(jdbcTemplate.queryForList(
+                "select claim_type from policy_claim_types where policy_id = ?", String.class, policyId))
+                .containsExactly("LIFE");
+    }
     @Test
     void openClaimCanStillBeApprovedAfterThePolicyIsCancelled() {
         // Loss-occurrence principle: the loss happened while the policy was in force.

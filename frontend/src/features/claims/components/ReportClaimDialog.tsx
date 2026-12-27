@@ -65,6 +65,14 @@ export function ReportClaimDialog({ open, onClose, onReported }: ReportClaimDial
   }
 
   const selectedPolicy = policies.find((policy) => policy.id === policyId)
+  // Only the claim types of the selected policy are offered; a choice that does not fit a newly
+  // selected policy falls back to its first claim type.
+  const availableTypes = CLAIM_TYPES.filter((type) =>
+    selectedPolicy?.claimTypes.includes(type.value),
+  )
+  const effectiveClaimType = availableTypes.some((type) => type.value === claimType)
+    ? claimType
+    : (availableTypes[0]?.value ?? claimType)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -80,7 +88,7 @@ export function ReportClaimDialog({ open, onClose, onReported }: ReportClaimDial
           policyId: selectedPolicy.id,
           occurredOn,
           customerNumber: selectedPolicy.customerNumber,
-          claimType,
+          claimType: effectiveClaimType,
           description: description.trim(),
           amount: Number(amount),
         },
@@ -152,11 +160,12 @@ export function ReportClaimDialog({ open, onClose, onReported }: ReportClaimDial
           <label className="block text-sm">
             <span className="mb-1 block font-medium text-gray-700">Schadenart</span>
             <select
-              value={claimType}
+              value={effectiveClaimType}
               onChange={(event) => setClaimType(event.target.value as ClaimType)}
+              disabled={availableTypes.length === 0}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900"
             >
-              {CLAIM_TYPES.map((type) => (
+              {availableTypes.map((type) => (
                 <option key={type.value} value={type.value}>
                   {type.label}
                 </option>

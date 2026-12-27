@@ -28,5 +28,6 @@ public class PolicyMapper {
         ProductSummary product = details.product();
         return new PolicyResponse(p.getId(), p.getCustomerId(), customer.customerNumber(), customer.displayName(),
                 p.getProductId(), product.name(), p.getValidFrom(), p.getValidTo(), p.getCoverageLimit(),
-                p.getPremium(), p.getStatus(), p.getCancelledOn(), p.getAnnualAggregateLimit());
+                p.getPremium(), p.getStatus(), p.getCancelledOn(), p.getAnnualAggregateLimit(),
+                p.getClaimTypes().stream().sorted().toList());
     }}

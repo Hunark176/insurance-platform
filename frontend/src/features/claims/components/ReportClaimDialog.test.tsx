@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { authStore, toBasicToken } from '@/features/auth/authStore'
@@ -12,7 +12,12 @@ const { fetchPolicies, createClaim } = vi.hoisted(() => ({
 vi.mock('@/api/policyService', () => ({ fetchPolicies }))
 vi.mock('@/api/claimService', () => ({ createClaim }))
 
-function policy(id: string, customerNumber: string, customerName: string): Policy {
+function policy(
+  id: string,
+  customerNumber: string,
+  customerName: string,
+  claimTypes: Policy['claimTypes'] = ['AUTO'],
+): Policy {
   return {
     id,
     customerId: id,
@@ -27,13 +32,17 @@ function policy(id: string, customerNumber: string, customerName: string): Polic
     status: 'ACTIVE',
     cancelledOn: null,
     annualAggregateLimit: null,
+    claimTypes,
   }
 }
 
 const page: PolicyPage = {
   content: [
     policy('00000000-0000-7000-8000-000000000001', 'DEMO-1001', 'Anna Schneider'),
-    policy('00000000-0000-7000-8000-000000000002', 'DEMO-1002', 'Ben Wagner'),
+    policy('00000000-0000-7000-8000-000000000002', 'DEMO-1002', 'Ben Wagner', [
+      'HOME',
+      'LIABILITY',
+    ]),
   ],
   page: 0,
   size: 100,
@@ -94,5 +103,52 @@ describe('ReportClaimDialog', () => {
       amount: 250,
     })
     expect(secondKey).toBe(firstKey)
+  })
+
+  it('offers only the claim types of the selected policy and resets a choice that does not fit', async () => {
+    authStore.setSession({
+      username: 'clerk',
+      roles: ['CLERK'],
+      token: toBasicToken('clerk', 'clerk'),
+    })
+    createClaim.mockResolvedValue({ id: '00000000-0000-7000-8000-000000000063' })
+    render(<ReportClaimDialog open onClose={vi.fn()} onReported={vi.fn()} />)
+    await screen.findByRole('option', { name: /Ben Wagner/ })
+    const claimTypeSelect = screen.getByLabelText('Schadenart')
+
+    expect(
+      within(claimTypeSelect)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Kfz'])
+
+    await userEvent.selectOptions(
+      screen.getByLabelText('Police'),
+      '00000000-0000-7000-8000-000000000002',
+    )
+
+    expect(
+      within(claimTypeSelect)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Hausrat / Wohngebäude', 'Haftpflicht'])
+    expect(claimTypeSelect).toHaveValue('HOME')
+
+    await userEvent.selectOptions(claimTypeSelect, 'LIABILITY')
+    await userEvent.type(screen.getByLabelText('Betrag in Euro'), '100')
+    await userEvent.click(screen.getByRole('button', { name: 'Schaden melden' }))
+
+    await waitFor(() => expect(createClaim).toHaveBeenCalledTimes(1))
+    expect(createClaim.mock.calls[0][0]).toMatchObject({
+      policyId: '00000000-0000-7000-8000-000000000002',
+      claimType: 'LIABILITY',
+    })
+
+    // Back to the first policy: the previous choice (LIABILITY) is no longer offered.
+    await userEvent.selectOptions(
+      screen.getByLabelText('Police'),
+      '00000000-0000-7000-8000-000000000001',
+    )
+    expect(claimTypeSelect).toHaveValue('AUTO')
   })
 })

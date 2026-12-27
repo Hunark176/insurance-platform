@@ -21,6 +21,7 @@ function policy(overrides: Partial<Policy> = {}): Policy {
     status: 'ACTIVE',
     cancelledOn: null,
     annualAggregateLimit: 20000000,
+    claimTypes: ['LIABILITY'],
     ...overrides,
   }
 }

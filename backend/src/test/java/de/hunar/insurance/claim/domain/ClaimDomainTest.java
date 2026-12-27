@@ -1,6 +1,7 @@
 package de.hunar.insurance.claim.domain;
 
 import static de.hunar.insurance.support.TestIds.id;
+import de.hunar.insurance.shared.domain.ClaimType;
 import de.hunar.insurance.shared.domain.DomainException;
 import org.junit.jupiter.api.Test;
 

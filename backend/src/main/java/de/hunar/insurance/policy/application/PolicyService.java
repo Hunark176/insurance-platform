@@ -33,6 +33,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.UUID;
@@ -72,7 +73,8 @@ public class PolicyService implements PolicyApi {
         }
         var policy = repository.save(Policy.issue(command.customerId(), command.productId(),
                 new CoveragePeriod(command.validFrom(), command.validTo()),
-                new ProductTerms(product.coverageLimit(), product.premium(), product.annualAggregateFactor())));
+                new ProductTerms(product.coverageLimit(), product.premium(), product.annualAggregateFactor(),
+                        product.claimTypes())));
         AuditContext context = auditTrail.captureContext();
         auditTrail.record("CREATED", "POLICY", policy.getId().toString(), "status=ACTIVE", context);
         log.info("Policy issued: policyId={} customerId={} productId={}",
@@ -190,7 +192,8 @@ public class PolicyService implements PolicyApi {
         return new PolicySnapshot(policy.getId(), policy.getCustomerId(), customer.customerNumber(),
                 customer.displayName(), policy.getProductId(), policy.getValidFrom(), policy.getValidTo(),
                 Money.eur(policy.getCoverageLimit()),
-                policy.getAnnualAggregateLimit() == null ? null : Money.eur(policy.getAnnualAggregateLimit()));
+                policy.getAnnualAggregateLimit() == null ? null : Money.eur(policy.getAnnualAggregateLimit()),
+                Set.copyOf(policy.getClaimTypes()));
     }
 
     private Map<UUID, CustomerSummary> loadCustomers(List<Policy> policies) {
