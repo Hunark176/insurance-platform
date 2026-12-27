@@ -77,7 +77,7 @@ deploybaren Fachservices und keinen Message Broker.
 | Persistenz         | PostgreSQL 15 mit Flyway (lokal, Produktion und Tests)                    |
 | API-Beschreibung   | springdoc-openapi 3.2, Swagger UI                                        |
 | Betrieb            | Spring Boot Actuator (Health), strukturierte JSON-Logs (ECS) in `prod`    |
-| Frontend           | Vitest: Login-Speicher, Fehlermeldungen, Claim-Aktionen, Schaden melden (eigene Policen, Idempotency-Key), Storno |
+| Frontend           | Vitest: Login-Speicher, Fehlermeldungen, Claim-Aktionen, Schaden melden (eigene Policen, Schadenarten, Idempotency-Key), Storno, Navigation nach Rolle, Kennzahlen, Produkte, Police ausstellen mit Zeichnungsprüfung, Auszahlungen |
 | Tests              | JUnit 6, Mockito, Spring Modulith Test, Testcontainers 2.0, Awaitility, Vitest 4, Testing Library |
 | API-Typen          | OpenAPI-Vertrag aus dem Backend, TypeScript-Typen per openapi-typescript 7.13 |
 | Auslieferung       | Docker, Docker Compose, Caddy, GitHub Actions, GitHub Container Registry |
@@ -371,6 +371,8 @@ umgebende Transaktion räumen ihre Daten selbst auf.
 - Requests mit `X-Requested-With: XMLHttpRequest` erhalten bei 401 keinen
   `WWW-Authenticate`-Header, damit der Browser keinen eigenen Login-Dialog öffnet.
 - Das Frontend hält die Anmeldung nur für den Browser-Tab im `sessionStorage`.
+- Die Navigation blendet Bereiche nach Rolle aus (Kunden: Sachbearbeiter und
+  Administrator, Audit-Trail: Administrator). Maßgeblich bleibt die Prüfung im Backend.
 
 Das ist ein bewusstes Demo-Modell. Für echte Benutzer wäre ein
 Identitätsanbieter (OIDC/JWT) nötig; die Rollenprüfungen bleiben dabei gleich.

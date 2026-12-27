@@ -35,22 +35,25 @@ Demo-Zugänge: `customer`/`customer`, `clerk`/`clerk`, `admin`/`admin`
 - Rollen (Kunde, Sachbearbeitung, Admin), **Eigentumsprüfung** für Kunden,
   Rate-Limit, Audit-Trail und **Idempotency-Key** gegen doppelte Meldungen
 
-Die Weboberfläche zeigt Schadenfälle und Policen, bietet Login mit
-Demo-Zugängen, Schadenmeldung, Statuswechsel für Schadenfälle und
-Policenstornierung. Alle weiteren Funktionen sind
-über die REST-API und Swagger verfügbar. Das Projekt ist eine Portfolio-Demo,
-keine produktionsfertige Versicherungsplattform.
+Die Weboberfläche hat eine Seitenleiste mit acht Bereichen: Übersicht
+(Kennzahlen), Schadenfälle (melden, Statuswechsel), Policen (ausstellen mit
+Zeichnungsprüfung, stornieren), Produkte (mit gedeckten Schadenarten, anlegen),
+Kunden, Auszahlungen (ausführen), Gutschriften und Audit-Trail. Kunden und
+Audit-Trail sind nur mit der passenden Rolle sichtbar. Der Verlauf eines
+Schadens oder einer Police öffnet sich für Administratoren direkt in der Tabelle.
+Die Marke (Schild mit HK-Monogramm) und der Hinweis „Entwickelt von Hunar Karim · Owner“ stehen in der Seitenleiste und im Banner der Übersicht. Login mit Demo-Zugängen ist mit einem Klick möglich. Das Projekt ist eine
+Portfolio-Demo, keine produktionsfertige Versicherungsplattform.
 
 ## Tech-Stack
 
-| Bereich             | Technologien                                                                  |
-| ------------------- | ----------------------------------------------------------------------------- |
-| Backend             | Java 21, Spring Boot 4.2, Spring Data JPA, Hibernate, Spring Modulith 2.2     |
-| API und Sicherheit  | REST, OpenAPI/Swagger, Bean Validation, Spring Security (HTTP Basic, Rollen)  |
-| Datenbanken         | PostgreSQL 15 mit Flyway (auch lokal und in allen Tests)                      |
-| Frontend            | React 19, TypeScript, Vite, Tailwind CSS                                      |
-| Qualitätssicherung  | JUnit, Mockito, Testcontainers, Awaitility, Vitest, Testing Library, ESLint, Prettier |
-| Betrieb             | Docker, Docker Compose, Caddy, Actuator, GitHub Actions                       |
+| Bereich            | Technologien                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| Backend            | Java 21, Spring Boot 4.2, Spring Data JPA, Hibernate, Spring Modulith 2.2             |
+| API und Sicherheit | REST, OpenAPI/Swagger, Bean Validation, Spring Security (HTTP Basic, Rollen)          |
+| Datenbanken        | PostgreSQL 15 mit Flyway (auch lokal und in allen Tests)                              |
+| Frontend           | React 19, TypeScript, Vite, Tailwind CSS                                              |
+| Qualitätssicherung | JUnit, Mockito, Testcontainers, Awaitility, Vitest, Testing Library, ESLint, Prettier |
+| Betrieb            | Docker, Docker Compose, Caddy, Actuator, GitHub Actions                               |
 
 ## Architektur
 
@@ -107,7 +110,9 @@ Das Frontend läuft unter <http://localhost:5173>, Swagger unter
 weiter.
 
 Die Demodaten sind 50 synthetische Kunden mit Policen, Schadenfällen und
-Abrechnungen. Namen sind erfunden, E-Mail-Adressen verwenden die reservierte
+Abrechnungen, dazu einige stornierte Policen mit anteiligen Gutschriften für
+verschiedene Kunden (nach einem Reset über das Skript, nicht in der
+Flyway-Seed-Migration). Namen sind erfunden, E-Mail-Adressen verwenden die reservierte
 Domain `.test`. Die Daten liegen im Docker-Volume `insurance-postgres15-data`
 und bleiben zwischen den Starts erhalten. Zurücksetzen mit
 `docker compose down -v`, danach `docker compose up -d postgres`. Die Datenbank
@@ -203,7 +208,7 @@ POSTGRES_PASSWORD=replace-with-a-long-random-password
 angeben, um Images aus einer anderen Registry oder einen festen Tag zu
 verwenden.
 
-**GitHub-Secrets** unter *Settings → Secrets and variables → Actions*:
+**GitHub-Secrets** unter _Settings → Secrets and variables → Actions_:
 `SSH_HOST`, `SSH_USER`, `SSH_KEY`, optional `SSH_PORT` (Standard `22`). Für den
 Zugriff auf GHCR nutzt der Workflow `GITHUB_TOKEN`; das Paket muss für das
 Repository lesbar sein. Caddy holt und erneuert HTTPS-Zertifikate automatisch.

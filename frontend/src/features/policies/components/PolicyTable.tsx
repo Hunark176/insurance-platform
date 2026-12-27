@@ -1,6 +1,25 @@
-import { Button } from '@/components/ui/button'
-import { formatCurrency } from '@/utils/formatters'
-import type { Policy } from '@/types/policy'
+import { Fragment, useState } from 'react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronRight,
+  History,
+  Search,
+  ShieldCheck,
+} from 'lucide-react'
+import { Badge, type BadgeTone } from '@/components/ui/Badge'
+import { Card } from '@/components/ui/Card'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Pagination } from '@/components/ui/Pagination'
+import { IdDetailRow } from '@/components/ui/IdDetailRow'
+import { Spinner } from '@/components/ui/Spinner'
+import { inputClass, primaryButtonClass, tableHeadClass } from '@/components/ui/forms'
+import { AuditHistoryDialog } from '@/features/audit/AuditHistoryDialog'
+import { useAuth } from '@/features/auth/useAuth'
+import { claimTypeLabel } from '@/features/claims/claimTypes'
+import { formatCurrency, formatDate } from '@/utils/formatters'
+import type { Policy, PolicyStatus } from '@/types/policy'
 import { shortId } from '@/utils/ids'
 import { PolicyActions } from './PolicyActions'
 
@@ -23,10 +42,20 @@ interface PolicyTableProps {
   onLoginRequired: () => void
 }
 
-const formatDate = (date: string) =>
-  new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone: 'UTC' }).format(
-    new Date(`${date}T00:00:00Z`),
+const STATUS: Record<PolicyStatus, { label: string; tone: BadgeTone }> = {
+  ACTIVE: { label: 'Aktiv', tone: 'green' },
+  CANCELLED: { label: 'Storniert', tone: 'gray' },
+  EXPIRED: { label: 'Abgelaufen', tone: 'gray' },
+}
+
+function SortIcon({ active, direction }: { active: boolean; direction: 'asc' | 'desc' }) {
+  if (!active) return <ArrowUpDown aria-hidden="true" className="h-3.5 w-3.5" />
+  return direction === 'asc' ? (
+    <ArrowUp aria-hidden="true" className="h-3.5 w-3.5" />
+  ) : (
+    <ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />
   )
+}
 
 export function PolicyTable({
   policies,
@@ -46,124 +75,161 @@ export function PolicyTable({
   onCancel,
   onLoginRequired,
 }: PolicyTableProps) {
+  const { hasAnyRole } = useAuth()
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [history, setHistory] = useState<{ type: string; id: string; label: string } | null>(null)
+
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white text-left shadow-sm">
-      <div className="flex flex-col gap-4 border-b border-gray-200 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-900">Versicherungspolicen</h2>
-          <p className="mt-1 text-sm text-gray-500">
-            {filteredPolicies.length} von {policies.length} Policen auf dieser Seite ·{' '}
-            {totalPolicies} insgesamt
-          </p>
+    <Card
+      title="Versicherungspolicen"
+      description={`${filteredPolicies.length} von ${policies.length} Policen auf dieser Seite · ${totalPolicies} insgesamt`}
+      actions={
+        <div className="relative w-full sm:w-80">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Policen suchen..."
+            aria-label="Policen durchsuchen"
+            className={`${inputClass} pl-9`}
+          />
         </div>
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Policen suchen (ID, Kunde, Sparte, Status)..."
-          aria-label="Policen durchsuchen"
-          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 lg:w-96"
-        />
-      </div>
-
+      }
+    >
       {policies.length === 0 && !loading && (
-        <div className="px-6 py-16 text-center">
-          <h3 className="text-lg font-semibold text-gray-900">Noch keine Policen geladen</h3>
-          <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">
-            Lade die Versicherungspolicen aus dem Backend, um sie hier anzuzeigen.
-          </p>
-          <div className="mt-6">
-            <Button type="button" onClick={onLoadPolicies}>
+        <EmptyState
+          icon={ShieldCheck}
+          title="Noch keine Policen geladen"
+          description="Lade die Versicherungspolicen aus dem Backend, um sie hier anzuzeigen."
+          action={
+            <button type="button" onClick={onLoadPolicies} className={primaryButtonClass}>
               Policen laden
-            </Button>
-          </div>
-        </div>
+            </button>
+          }
+        />
       )}
 
-      {loading && (
-        <div className="px-6 py-16 text-center text-sm text-gray-500">
-          Policen werden geladen...
-        </div>
-      )}
+      {loading && <Spinner label="Policen werden geladen..." />}
 
       {policies.length > 0 && !loading && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-gray-50">
               <tr>
-                {(['id', 'premium'] as const).map((field) => (
-                  <th key={field} className="px-6 py-4 text-left">
-                    <button
-                      type="button"
-                      onClick={() => onSort(field)}
-                      className="text-xs font-semibold uppercase tracking-wider text-gray-500 hover:text-gray-900"
-                    >
-                      {field === 'id' ? 'Policen-ID' : 'Prämie'}{' '}
-                      {sortField === field ? (sortDirection === 'asc' ? '↑' : '↓') : '↕'}
-                    </button>
-                  </th>
-                ))}
-                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-                  Kunde / Versicherung
+                <th className={tableHeadClass}>Kunde / Versicherung</th>
+                <th className={tableHeadClass}>
+                  <button
+                    type="button"
+                    onClick={() => onSort('premium')}
+                    className="flex items-center gap-1.5 uppercase tracking-wider hover:text-gray-900"
+                  >
+                    Prämie
+                    <SortIcon active={sortField === 'premium'} direction={sortDirection} />
+                  </button>
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-                  Laufzeit
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-                  Deckungssumme
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-                  Status
-                </th>
-                <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
-                  Aktion
-                </th>
+                <th className={tableHeadClass}>Laufzeit</th>
+                <th className={tableHeadClass}>Deckung</th>
+                <th className={tableHeadClass}>Status</th>
+                <th className={`${tableHeadClass} text-right`}>Aktion</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+            <tbody className="divide-y divide-gray-100">
               {filteredPolicies.map((policy) => (
-                <tr key={policy.id} className="transition-colors hover:bg-gray-50">
-                  <td className="whitespace-nowrap px-6 py-4 font-semibold text-gray-900">
-                    <span title={policy.id}>#{shortId(policy.id)}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-gray-700">
-                    {formatCurrency(policy.premium)}
-                  </td>
-                  <td className="px-6 py-4 text-gray-700">
-                    <div className="font-medium text-gray-900">{policy.customerName}</div>
-                    <div className="text-xs text-gray-500">{policy.customerNumber}</div>
-                    <div className="mt-1 text-sm">{policy.productName}</div>
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-gray-700">
-                    {formatDate(policy.validFrom)} – {formatDate(policy.validTo)}
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-gray-700">
-                    {formatCurrency(policy.coverageLimit)}
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-4">
-                    <span
-                      className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
-                        policy.status === 'ACTIVE'
-                          ? 'bg-green-50 text-green-700 ring-1 ring-inset ring-green-200'
-                          : 'bg-gray-100 text-gray-700 ring-1 ring-inset ring-gray-300'
-                      }`}
-                    >
-                      {policy.status === 'ACTIVE'
-                        ? 'Aktiv'
-                        : policy.status === 'CANCELLED'
-                          ? 'Storniert'
-                          : 'Abgelaufen'}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-right">
-                    <PolicyActions
-                      policy={policy}
-                      cancelling={cancellingId === policy.id}
-                      onCancel={onCancel}
-                      onLoginRequired={onLoginRequired}
-                    />
-                  </td>
-                </tr>
+                <Fragment key={policy.id}>
+                  <tr
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest('button, a, input, select')) return
+                      setExpandedId(expandedId === policy.id ? null : policy.id)
+                    }}
+                    className="cursor-pointer transition-colors hover:bg-gray-50"
+                  >
+                    <td className="px-4 py-3 text-gray-700">
+                      <div className="flex items-start gap-2">
+                        <button
+                          type="button"
+                          aria-expanded={expandedId === policy.id}
+                          aria-label={`ID von Police #${shortId(policy.id)} anzeigen`}
+                          title="ID anzeigen"
+                          onClick={() => setExpandedId(expandedId === policy.id ? null : policy.id)}
+                          className="mt-0.5 rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                        >
+                          <ChevronRight
+                            aria-hidden="true"
+                            className={`h-4 w-4 transition-transform ${expandedId === policy.id ? 'rotate-90' : ''}`}
+                          />
+                        </button>
+                        <div>
+                          <div className="whitespace-nowrap font-medium text-gray-900">
+                            {policy.customerName}
+                          </div>
+                          <div className="text-xs text-gray-500">{policy.customerNumber}</div>
+                          <div className="mt-1 text-sm">{policy.productName}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700">
+                      {formatCurrency(policy.premium)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700">
+                      <div>{formatDate(policy.validFrom)}</div>
+                      <div className="text-xs text-gray-500">bis {formatDate(policy.validTo)}</div>
+                    </td>
+                    <td className="px-4 py-3 text-gray-700">
+                      <div className="whitespace-nowrap">
+                        {formatCurrency(policy.coverageLimit)}
+                      </div>
+                      {policy.annualAggregateLimit !== null && (
+                        <div className="whitespace-nowrap text-xs text-gray-500">
+                          Jahreslimit {formatCurrency(policy.annualAggregateLimit)}
+                        </div>
+                      )}
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {policy.claimTypes.map((type) => (
+                          <Badge key={type} tone="indigo" title={type}>
+                            {claimTypeLabel(type)}
+                          </Badge>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <Badge tone={STATUS[policy.status].tone}>{STATUS[policy.status].label}</Badge>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <PolicyActions
+                          policy={policy}
+                          cancelling={cancellingId === policy.id}
+                          onCancel={onCancel}
+                          onLoginRequired={onLoginRequired}
+                        />
+                        {hasAnyRole('ADMIN') && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setHistory({
+                                type: 'POLICY',
+                                id: policy.id,
+                                label: `Police #${shortId(policy.id)}`,
+                              })
+                            }
+                            aria-label={`Verlauf von Police #${shortId(policy.id)}`}
+                            title="Verlauf anzeigen"
+                            className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                          >
+                            <History aria-hidden="true" className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                  {expandedId === policy.id && (
+                    <IdDetailRow colSpan={6} label="Policen-ID" id={policy.id} />
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -175,29 +241,8 @@ export function PolicyTable({
         </div>
       )}
 
-      {totalPages > 1 && !loading && (
-        <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-6 py-4 text-sm text-gray-500">
-          <button
-            type="button"
-            disabled={page === 0}
-            onClick={() => onPageChange(page - 1)}
-            className="rounded-lg border border-gray-300 px-3 py-2 font-medium text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Zurück
-          </button>
-          <span>
-            Seite {page + 1} von {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page + 1 >= totalPages}
-            onClick={() => onPageChange(page + 1)}
-            className="rounded-lg border border-gray-300 px-3 py-2 font-medium text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Weiter
-          </button>
-        </div>
-      )}
-    </div>
+      {!loading && <Pagination page={page} totalPages={totalPages} onPageChange={onPageChange} />}
+      <AuditHistoryDialog entity={history} onClose={() => setHistory(null)} />
+    </Card>
   )
 }

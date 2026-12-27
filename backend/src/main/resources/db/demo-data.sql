@@ -266,3 +266,31 @@ update policies
 set annual_aggregate_limit = coverage_limit
     * (select pr.annual_aggregate_factor from products pr where pr.id = policies.product_id)
 where product_id in (select pr.id from products pr where pr.annual_aggregate_factor is not null);
+
+-- Cancellations with pro-rata credit notes (mirrors CreditNote.forCancellation, section 39 VVG):
+-- eight policies without claims, spread over several customers and products, were cancelled in
+-- the past. Each credit note refunds the premium for the days after the last covered day.
+-- Idempotent: only ACTIVE policies are cancelled and a policy gets at most one credit note.
+update policies p
+set status = 'CANCELLED',
+    cancelled_on = current_date - (mod(cast(substring(c.customer_number, 6) as integer), 7) * 6 + 8),
+    version = p.version + 1
+from customers c
+where c.id = p.customer_id
+  and p.status = 'ACTIVE'
+  and cast(substring(c.customer_number, 6) as integer) between 1011 and 1050
+  and mod(cast(substring(c.customer_number, 6) as integer), 5) = 2
+  and not exists (select 1 from claims cl where cl.policy_id = p.id);
+
+insert into credit_notes (policy_id, customer_id, amount, currency, credited_days, term_days, created_at)
+select p.id, p.customer_id,
+       round(p.premium * (p.valid_to - p.cancelled_on) / (p.valid_to - p.valid_from + 1), 2),
+       'EUR',
+       p.valid_to - p.cancelled_on,
+       p.valid_to - p.valid_from + 1,
+       cast(p.cancelled_on + time '10:00' as timestamp with time zone)
+from policies p
+where p.status = 'CANCELLED'
+  and p.cancelled_on >= p.valid_from
+  and p.cancelled_on < p.valid_to
+  and not exists (select 1 from credit_notes existing where existing.policy_id = p.id);

@@ -1,8 +1,11 @@
 import { useState } from 'react'
+import { Plus, RefreshCw } from 'lucide-react'
 import { useClaims } from '@/features/claims/hooks/useClaims'
 import { useAuth } from '@/features/auth/useAuth'
+import { Notice } from '@/components/ui/Notice'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/forms'
 import { ReportClaimDialog } from './ReportClaimDialog'
-import { Button } from '@/components/ui/button'
 import { ClaimStats } from './ClaimStats'
 import { ClaimTable } from './ClaimTable'
 
@@ -34,75 +37,62 @@ export function ClaimForm({ onLoginRequired }: ClaimFormProps) {
   const [reportOpen, setReportOpen] = useState(false)
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="mx-auto max-w-7xl">
-        {/* Page Header */}
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-gray-900">Claims Management</h1>
-            <p className="mt-1 text-sm text-gray-500">Übersicht und Verwaltung der Schadenfälle</p>
-          </div>
-
-          <div className="flex gap-3">
+    <div>
+      <PageHeader
+        title="Schadenfälle"
+        description="Übersicht und Bearbeitung der gemeldeten Schäden"
+        actions={
+          <>
             <button
               type="button"
               onClick={() => (session === null ? onLoginRequired() : setReportOpen(true))}
-              className="rounded-full border border-blue-600 px-6 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-50"
+              className={primaryButtonClass}
             >
-              + Schaden melden
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              Schaden melden
             </button>
-            <Button
-              className="!rounded-full !px-6 py-2"
+            <button
               type="button"
               onClick={handleLoadClaims}
               disabled={loading}
+              className={secondaryButtonClass}
             >
-              {loading ? 'Lade Daten...' : '↻ Daten laden'}
-            </Button>
-          </div>
-        </div>
+              <RefreshCw
+                aria-hidden="true"
+                className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}
+              />
+              {loading ? 'Lade Daten…' : 'Aktualisieren'}
+            </button>
+          </>
+        }
+      />
 
-        {/* Message Banner */}
-        {message && (
-          <div
-            role={message.tone === 'error' ? 'alert' : 'status'}
-            className={`mb-6 rounded-lg border px-4 py-3 text-sm ${
-              message.tone === 'success'
-                ? 'border-green-200 bg-green-50 text-green-700'
-                : 'border-red-200 bg-red-50 text-red-700'
-            }`}
-          >
-            {message.text}
-          </div>
-        )}
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
-        {/* Statistics Component */}
-        <ClaimStats
-          totalClaims={totalClaims}
-          filteredCount={filteredClaims.length}
-          totalAmount={totalAmount}
-        />
+      <ClaimStats
+        totalClaims={totalClaims}
+        filteredCount={filteredClaims.length}
+        totalAmount={totalAmount}
+      />
 
-        {/* Main Table Component */}
-        <ClaimTable
-          claims={claims}
-          filteredClaims={filteredClaims}
-          loading={loading}
-          search={search}
-          setSearch={setSearch}
-          sortField={sortField}
-          sortDirection={sortDirection}
-          onSort={handleSort}
-          onLoadClaims={handleLoadClaims}
-          page={page}
-          totalPages={totalPages}
-          totalClaims={totalClaims}
-          onPageChange={handlePageChange}
-          updatingId={updatingId}
-          onStatusChange={handleStatusChange}
-          onLoginRequired={onLoginRequired}
-        />
-      </div>
+      <ClaimTable
+        claims={claims}
+        filteredClaims={filteredClaims}
+        loading={loading}
+        search={search}
+        setSearch={setSearch}
+        sortField={sortField}
+        sortDirection={sortDirection}
+        onSort={handleSort}
+        onLoadClaims={handleLoadClaims}
+        page={page}
+        totalPages={totalPages}
+        totalClaims={totalClaims}
+        onPageChange={handlePageChange}
+        updatingId={updatingId}
+        onStatusChange={handleStatusChange}
+        onLoginRequired={onLoginRequired}
+      />
       <ReportClaimDialog
         open={reportOpen}
         onClose={() => setReportOpen(false)}

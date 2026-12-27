@@ -49,7 +49,7 @@ export function ClaimActions({
           </button>
         ))}
       </div>
-      {session === null && <span className="text-xs text-gray-400">Anmeldung erforderlich</span>}
+      {session === null && <span className="sr-only">Anmeldung erforderlich</span>}
       {session !== null && !mayEdit && (
         <span className="text-xs text-gray-400">Nur Sachbearbeiter</span>
       )}

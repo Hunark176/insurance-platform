@@ -110,7 +110,7 @@ export function LoginDialog({ open, onClose }: LoginDialogProps) {
                 type="button"
                 disabled={pending !== null}
                 onClick={() => void submit(account.username, account.password, account.username)}
-                className="flex w-full items-center justify-between gap-3 rounded-lg border border-gray-200 px-4 py-3 text-left transition hover:border-blue-300 hover:bg-blue-50 disabled:cursor-wait disabled:opacity-60"
+                className="flex w-full items-center justify-between gap-3 rounded-lg border border-gray-200 px-4 py-3 text-left transition hover:border-indigo-300 hover:bg-indigo-50 disabled:cursor-wait disabled:opacity-60"
               >
                 <span>
                   <span className="block text-sm font-medium text-gray-900">
@@ -141,7 +141,7 @@ export function LoginDialog({ open, onClose }: LoginDialogProps) {
               onChange={(event) => setUsername(event.target.value)}
               autoComplete="username"
               required
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             />
           </label>
           <label className="block text-sm">
@@ -152,7 +152,7 @@ export function LoginDialog({ open, onClose }: LoginDialogProps) {
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="current-password"
               required
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             />
           </label>
 
@@ -165,7 +165,7 @@ export function LoginDialog({ open, onClose }: LoginDialogProps) {
           <button
             type="submit"
             disabled={pending !== null}
-            className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
+            className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
           >
             {pending === 'form' ? 'Anmeldung läuft…' : 'Anmelden'}
           </button>
