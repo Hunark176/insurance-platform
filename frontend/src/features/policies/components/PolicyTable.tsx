@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { History, Search, ShieldCheck } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, History, Search, ShieldCheck } from 'lucide-react'
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Pagination } from '@/components/ui/Pagination'
-import { SortBar } from '@/components/ui/SortBar'
 import { Spinner } from '@/components/ui/Spinner'
-import { inputClass, primaryButtonClass } from '@/components/ui/forms'
+import { inputClass, primaryButtonClass, tableHeadClass } from '@/components/ui/forms'
 import { AuditHistoryDialog } from '@/features/audit/AuditHistoryDialog'
 import { useAuth } from '@/features/auth/useAuth'
 import { claimTypeLabel } from '@/features/claims/claimTypes'
@@ -40,9 +39,14 @@ const STATUS: Record<PolicyStatus, { label: string; tone: BadgeTone }> = {
   EXPIRED: { label: 'Abgelaufen', tone: 'gray' },
 }
 
-// Wide screens: one grid row per policy whose columns share the available width, so nothing
-// scrolls sideways. Narrower screens: the same cells wrap into a compact card.
-const GRID = 'xl:grid-cols-[6.25rem_minmax(0,1.6fr)_6.5rem_minmax(0,1fr)_5.5rem_9rem]'
+function SortIcon({ active, direction }: { active: boolean; direction: 'asc' | 'desc' }) {
+  if (!active) return <ArrowUpDown aria-hidden="true" className="h-3.5 w-3.5" />
+  return direction === 'asc' ? (
+    <ArrowUp aria-hidden="true" className="h-3.5 w-3.5" />
+  ) : (
+    <ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />
+  )
+}
 
 export function PolicyTable({
   policies,
@@ -102,103 +106,104 @@ export function PolicyTable({
       {loading && <Spinner label="Policen werden geladen..." />}
 
       {policies.length > 0 && !loading && (
-        <>
-          <SortBar
-            options={[
-              { field: 'id', label: 'ID' },
-              { field: 'premium', label: 'Prämie' },
-            ]}
-            field={sortField}
-            direction={sortDirection}
-            onSort={onSort}
-          />
-          <div
-            aria-hidden="true"
-            className={`hidden gap-x-4 border-y border-gray-100 bg-gray-50 px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500 xl:grid ${GRID}`}
-          >
-            <span>ID</span>
-            <span>Kunde / Versicherung</span>
-            <span>Laufzeit</span>
-            <span>Deckung / Prämie</span>
-            <span>Status</span>
-            <span className="text-right">Aktion</span>
-          </div>
-          <ul className="divide-y divide-gray-100 border-t border-gray-100 xl:border-t-0">
-            {filteredPolicies.map((policy) => (
-              <li
-                key={policy.id}
-                className={`grid grid-cols-2 items-center gap-x-4 gap-y-3 px-6 py-4 transition-colors hover:bg-gray-50 md:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)_9rem] ${GRID}`}
-              >
-                <span
-                  className="order-1 font-semibold text-gray-900 xl:order-none"
-                  title={policy.id}
-                >
-                  #{shortId(policy.id)}
-                </span>
-                <div className="order-3 col-span-2 min-w-0 md:order-2 xl:order-none xl:col-span-1">
-                  <p className="truncate font-medium text-gray-900">{policy.customerName}</p>
-                  <p className="truncate text-xs text-gray-500">{policy.customerNumber}</p>
-                  <p className="text-xs text-gray-700">{policy.productName}</p>
-                </div>
-                <div className="order-4 text-sm text-gray-700 md:order-4 md:col-span-2 xl:order-none xl:col-span-1">
-                  <p>{formatDate(policy.validFrom)}</p>
-                  <p className="text-xs text-gray-500">bis {formatDate(policy.validTo)}</p>
-                </div>
-                <div className="order-5 min-w-0 justify-self-end text-right md:order-5 xl:order-none xl:justify-self-start xl:text-left">
-                  <p className="text-sm font-semibold text-gray-900">
-                    {formatCurrency(policy.coverageLimit)}
-                  </p>
-                  <p className="text-xs text-gray-500">Prämie {formatCurrency(policy.premium)}</p>
-                  {policy.annualAggregateLimit !== null && (
-                    <p className="text-xs text-gray-500">
-                      Jahreslimit {formatCurrency(policy.annualAggregateLimit)}
-                    </p>
-                  )}
-                  <div className="mt-1 flex flex-wrap justify-end gap-1 xl:justify-start">
-                    {policy.claimTypes.map((type) => (
-                      <Badge key={type} tone="indigo" title={type}>
-                        {claimTypeLabel(type)}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-                <span className="order-2 justify-self-end md:order-3 md:justify-self-end xl:order-none xl:justify-self-start">
-                  <Badge tone={STATUS[policy.status].tone}>{STATUS[policy.status].label}</Badge>
-                </span>
-                <div className="order-6 col-span-2 flex items-center justify-end gap-2 md:order-6 md:col-span-1 xl:order-none xl:col-span-1">
-                  <PolicyActions
-                    policy={policy}
-                    cancelling={cancellingId === policy.id}
-                    onCancel={onCancel}
-                    onLoginRequired={onLoginRequired}
-                  />
-                  {hasAnyRole('ADMIN') && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50">
+              <tr>
+                {(['id', 'premium'] as const).map((field) => (
+                  <th key={field} className={tableHeadClass}>
                     <button
                       type="button"
-                      onClick={() =>
-                        setHistory({
-                          type: 'POLICY',
-                          id: policy.id,
-                          label: `Police #${shortId(policy.id)}`,
-                        })
-                      }
-                      aria-label={`Verlauf von Police #${shortId(policy.id)}`}
-                      title="Verlauf anzeigen"
-                      className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                      onClick={() => onSort(field)}
+                      className="flex items-center gap-1.5 uppercase tracking-wider hover:text-gray-900"
                     >
-                      <History aria-hidden="true" className="h-4 w-4" />
+                      {field === 'id' ? 'ID' : 'Prämie'}
+                      <SortIcon active={sortField === field} direction={sortDirection} />
                     </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+                  </th>
+                ))}
+                <th className={tableHeadClass}>Kunde / Versicherung</th>
+                <th className={tableHeadClass}>Laufzeit</th>
+                <th className={tableHeadClass}>Deckung</th>
+                <th className={tableHeadClass}>Status</th>
+                <th className={`${tableHeadClass} text-right`}>Aktion</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {filteredPolicies.map((policy) => (
+                <tr key={policy.id} className="transition-colors hover:bg-gray-50">
+                  <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-900">
+                    <span title={policy.id}>#{shortId(policy.id)}</span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-gray-700">
+                    {formatCurrency(policy.premium)}
+                  </td>
+                  <td className="px-4 py-3 text-gray-700">
+                    <div className="whitespace-nowrap font-medium text-gray-900">
+                      {policy.customerName}
+                    </div>
+                    <div className="text-xs text-gray-500">{policy.customerNumber}</div>
+                    <div className="mt-1 text-sm">{policy.productName}</div>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-gray-700">
+                    <div>{formatDate(policy.validFrom)}</div>
+                    <div className="text-xs text-gray-500">bis {formatDate(policy.validTo)}</div>
+                  </td>
+                  <td className="px-4 py-3 text-gray-700">
+                    <div className="whitespace-nowrap">{formatCurrency(policy.coverageLimit)}</div>
+                    {policy.annualAggregateLimit !== null && (
+                      <div className="whitespace-nowrap text-xs text-gray-500">
+                        Jahreslimit {formatCurrency(policy.annualAggregateLimit)}
+                      </div>
+                    )}
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {policy.claimTypes.map((type) => (
+                        <Badge key={type} tone="indigo" title={type}>
+                          {claimTypeLabel(type)}
+                        </Badge>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <Badge tone={STATUS[policy.status].tone}>{STATUS[policy.status].label}</Badge>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
+                    <div className="flex items-center justify-end gap-2">
+                      <PolicyActions
+                        policy={policy}
+                        cancelling={cancellingId === policy.id}
+                        onCancel={onCancel}
+                        onLoginRequired={onLoginRequired}
+                      />
+                      {hasAnyRole('ADMIN') && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHistory({
+                              type: 'POLICY',
+                              id: policy.id,
+                              label: `Police #${shortId(policy.id)}`,
+                            })
+                          }
+                          aria-label={`Verlauf von Police #${shortId(policy.id)}`}
+                          title="Verlauf anzeigen"
+                          className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                        >
+                          <History aria-hidden="true" className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           {filteredPolicies.length === 0 && (
             <div className="px-6 py-12 text-center text-sm text-gray-500">
               Keine Policen für diese Suche gefunden.
             </div>
           )}
-        </>
+        </div>
       )}
 
       {!loading && <Pagination page={page} totalPages={totalPages} onPageChange={onPageChange} />}
