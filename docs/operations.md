@@ -60,7 +60,9 @@ ops/reset-demo-data.sh --yes
    die bisherigen Daten bleiben. Die Seite ist also nie leer.
 
 Ergebnis: 50 Demo-Kunden mit 65 Policen, Schadenfällen und Abrechnungen wie
-nach dem ersten Deployment. Schema und Flyway-Historie bleiben unverändert.
+nach dem ersten Deployment, zusätzlich fünf stornierte Policen mit anteiligen
+Gutschriften (gleiche Formel wie `CreditNote.forCancellation`). Schema und
+Flyway-Historie bleiben unverändert.
 `DemoDataResetIntegrationTest` prüft genau dieses SQL in der CI gegen
 PostgreSQL, einschließlich des Rollbacks bei einem Fehler.
 

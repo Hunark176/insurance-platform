@@ -85,6 +85,18 @@ class DemoDataResetIntegrationTest {
                 "select count(*) from claims c where not exists (select 1 from policy_claim_types t "
                         + "where t.policy_id = c.policy_id and t.claim_type = c.claim_type)", Integer.class))
                 .as("every demo claim has a claim type covered by its policy").isZero();
+        assertThat(count("credit_notes"))
+                .as("cancelled demo policies come with credit notes").isGreaterThanOrEqualTo(3);
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(distinct customer_id) = count(*) from credit_notes", Boolean.class))
+                .as("credit notes belong to different customers").isTrue();
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from credit_notes n join policies p on p.id = n.policy_id "
+                        + "where p.status <> 'CANCELLED' or n.customer_id <> p.customer_id "
+                        + "or n.term_days <> p.valid_to - p.valid_from + 1 "
+                        + "or n.credited_days <> p.valid_to - p.cancelled_on "
+                        + "or n.amount <> round(p.premium * n.credited_days / n.term_days, 2)", Integer.class))
+                .as("every credit note matches its cancelled policy and the pro-rata formula").isZero();
     }
 
     @Test

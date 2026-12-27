@@ -110,7 +110,9 @@ Das Frontend läuft unter <http://localhost:5173>, Swagger unter
 weiter.
 
 Die Demodaten sind 50 synthetische Kunden mit Policen, Schadenfällen und
-Abrechnungen. Namen sind erfunden, E-Mail-Adressen verwenden die reservierte
+Abrechnungen, dazu einige stornierte Policen mit anteiligen Gutschriften für
+verschiedene Kunden (nach einem Reset über das Skript, nicht in der
+Flyway-Seed-Migration). Namen sind erfunden, E-Mail-Adressen verwenden die reservierte
 Domain `.test`. Die Daten liegen im Docker-Volume `insurance-postgres15-data`
 und bleiben zwischen den Starts erhalten. Zurücksetzen mit
 `docker compose down -v`, danach `docker compose up -d postgres`. Die Datenbank
