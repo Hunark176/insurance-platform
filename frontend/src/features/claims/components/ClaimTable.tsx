@@ -1,9 +1,18 @@
-import { useState } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpDown, FileText, History, Search } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronRight,
+  FileText,
+  History,
+  Search,
+} from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Pagination } from '@/components/ui/Pagination'
+import { IdDetailRow } from '@/components/ui/IdDetailRow'
 import { Spinner } from '@/components/ui/Spinner'
 import { inputClass, primaryButtonClass, tableHeadClass } from '@/components/ui/forms'
 import { AuditHistoryDialog } from '@/features/audit/AuditHistoryDialog'
@@ -62,6 +71,7 @@ export function ClaimTable({
   onLoginRequired,
 }: ClaimTableProps) {
   const { hasAnyRole } = useAuth()
+  const [expandedId, setExpandedId] = useState<string | null>(null)
   const [history, setHistory] = useState<{ type: string; id: string; label: string } | null>(null)
 
   return (
@@ -110,16 +120,6 @@ export function ClaimTable({
           <table className="w-full text-left text-sm">
             <thead className="bg-gray-50">
               <tr>
-                <th className={tableHeadClass}>
-                  <button
-                    type="button"
-                    onClick={() => onSort('id')}
-                    className="flex items-center gap-1.5 uppercase tracking-wider hover:text-gray-900"
-                  >
-                    ID
-                    <SortIcon active={sortField === 'id'} direction={sortDirection} />
-                  </button>
-                </th>
                 <th className={tableHeadClass}>Kunde</th>
                 <th className={tableHeadClass}>Claim-Typ</th>
                 <th className={tableHeadClass}>Schadendatum</th>
@@ -139,62 +139,87 @@ export function ClaimTable({
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filteredClaims.map((claim) => (
-                <tr key={claim.id} className="group transition-colors hover:bg-gray-50">
-                  <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-900">
-                    <span title={claim.id}>#{shortId(claim.id)}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="whitespace-nowrap font-medium text-gray-900">
-                      {claim.customerName}
-                    </div>
-                    <div className="text-xs text-gray-500">{claim.customerNumber}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge tone="indigo" title={claim.claimType}>
-                      {claimTypeLabel(claim.claimType)}
-                    </Badge>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-700">
-                    {formatDate(claim.occurredOn)}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">
-                    {formatCurrency(claim.amount)}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${CLAIM_STATUS_STYLES[claim.status] ?? ''}`}
-                    >
-                      {CLAIM_STATUS_LABELS[claim.status] ?? claim.status}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <ClaimActions
-                        claim={claim}
-                        updating={updatingId === claim.id}
-                        onStatusChange={onStatusChange}
-                        onLoginRequired={onLoginRequired}
-                      />
-                      {hasAnyRole('ADMIN') && (
+                <Fragment key={claim.id}>
+                  <tr
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest('button, a, input, select')) return
+                      setExpandedId(expandedId === claim.id ? null : claim.id)
+                    }}
+                    className="group cursor-pointer transition-colors hover:bg-gray-50"
+                  >
+                    <td className="px-4 py-3">
+                      <div className="flex items-start gap-2">
                         <button
                           type="button"
-                          onClick={() =>
-                            setHistory({
-                              type: 'CLAIM',
-                              id: claim.id,
-                              label: `Schaden #${shortId(claim.id)}`,
-                            })
-                          }
-                          aria-label={`Verlauf von Schaden #${shortId(claim.id)}`}
-                          title="Verlauf anzeigen"
-                          className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                          aria-expanded={expandedId === claim.id}
+                          aria-label={`ID von Schaden #${shortId(claim.id)} anzeigen`}
+                          title="ID anzeigen"
+                          onClick={() => setExpandedId(expandedId === claim.id ? null : claim.id)}
+                          className="mt-0.5 rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
                         >
-                          <History aria-hidden="true" className="h-4 w-4" />
+                          <ChevronRight
+                            aria-hidden="true"
+                            className={`h-4 w-4 transition-transform ${expandedId === claim.id ? 'rotate-90' : ''}`}
+                          />
                         </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
+                        <div>
+                          <div className="whitespace-nowrap font-medium text-gray-900">
+                            {claim.customerName}
+                          </div>
+                          <div className="text-xs text-gray-500">{claim.customerNumber}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge tone="indigo" title={claim.claimType}>
+                        {claimTypeLabel(claim.claimType)}
+                      </Badge>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700">
+                      {formatDate(claim.occurredOn)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">
+                      {formatCurrency(claim.amount)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${CLAIM_STATUS_STYLES[claim.status] ?? ''}`}
+                      >
+                        {CLAIM_STATUS_LABELS[claim.status] ?? claim.status}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <ClaimActions
+                          claim={claim}
+                          updating={updatingId === claim.id}
+                          onStatusChange={onStatusChange}
+                          onLoginRequired={onLoginRequired}
+                        />
+                        {hasAnyRole('ADMIN') && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setHistory({
+                                type: 'CLAIM',
+                                id: claim.id,
+                                label: `Schaden #${shortId(claim.id)}`,
+                              })
+                            }
+                            aria-label={`Verlauf von Schaden #${shortId(claim.id)}`}
+                            title="Verlauf anzeigen"
+                            className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                          >
+                            <History aria-hidden="true" className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                  {expandedId === claim.id && (
+                    <IdDetailRow colSpan={6} label="Schaden-ID" id={claim.id} />
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>
