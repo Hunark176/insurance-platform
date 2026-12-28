@@ -1,5 +1,10 @@
 package de.hunar.insurance.audit;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import java.util.Collection;
+
 /**
  * Module boundary for recording and propagating audit metadata.
  *
@@ -24,4 +29,13 @@ public interface AuditTrailApi {
      * @param context actor and request context captured at the initiating boundary
      */
     void record(String action, String entityType, String entityId, String summary, AuditContext context);
+
+    /**
+     * Reads the entries of several entities as one history, newest first.
+     *
+     * @param entityIds identifiers of the entities; identifiers are unique across entity types
+     * @param pageable requested page; the order is fixed
+     * @return matching entries
+     */
+    Page<AuditRecord> findHistory(Collection<String> entityIds, Pageable pageable);
 }

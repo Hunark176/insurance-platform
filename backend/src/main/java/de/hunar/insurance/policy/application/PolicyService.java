@@ -250,4 +250,10 @@ public class PolicyService implements PolicyApi {
     private Policy get(UUID id) {
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Policy", id));
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> findPolicyIdsByCustomer(UUID customerId) {
+        return repository.findByCustomerId(customerId).stream().map(Policy::getId).toList();
+    }
 }

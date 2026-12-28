@@ -63,7 +63,7 @@ class UuidMigrationIntegrationTest {
                 Integer.class)).isEqualTo(5); // + product_claim_types and policy_claim_types (V21)
 
         assertThat(jdbc.queryForObject("select entity_id || ' ' || summary from audit_entries "
-                + "where entity_type = 'PAYOUT'", String.class))
+                + "where entity_type = 'PAYOUT' and actor = 'clerk'", String.class))
                 .isEqualTo(legacy(26) + " claimId=" + legacy(7) + ",policyId=" + legacy(11));
         assertThat(jdbc.queryForObject("select serialized_event from event_publication", String.class))
                 .isEqualTo(event.replace(":7,", ":\"" + legacy(7) + "\",")

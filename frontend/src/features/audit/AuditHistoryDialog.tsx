@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { fetchAuditTrail } from '@/api/auditService'
+import { fetchAuditTrail, fetchCustomerHistory } from '@/api/auditService'
 import { Modal } from '@/components/ui/Modal'
 import { Notice } from '@/components/ui/Notice'
 import { Spinner } from '@/components/ui/Spinner'
@@ -14,8 +14,13 @@ interface AuditHistoryDialogProps {
 }
 
 export function AuditHistoryDialog({ entity, onClose }: AuditHistoryDialogProps) {
+  // A customer's history spans their policies, claims and billing documents as well.
+  const isCustomer = entity?.type === 'CUSTOMER'
   const load = useCallback(
-    () => fetchAuditTrail(entity?.type ?? '', entity?.id ?? '', 0, 100),
+    () =>
+      entity?.type === 'CUSTOMER'
+        ? fetchCustomerHistory(entity.id, 0, 100)
+        : fetchAuditTrail(entity?.type ?? '', entity?.id ?? '', 0, 100),
     [entity],
   )
   const { data, loading, error } = useRemoteData(load, entity !== null)
@@ -24,7 +29,11 @@ export function AuditHistoryDialog({ entity, onClose }: AuditHistoryDialogProps)
     <Modal
       open={entity !== null}
       title={`Verlauf: ${entity?.label ?? ''}`}
-      description="Alle protokollierten Änderungen an diesem Datensatz."
+      description={
+        isCustomer
+          ? 'Alle protokollierten Änderungen zum Kunden, seinen Policen, Schadenfällen und Abrechnungen.'
+          : 'Alle protokollierten Änderungen an diesem Datensatz.'
+      }
       onClose={onClose}
       wide
       footer={
@@ -35,7 +44,12 @@ export function AuditHistoryDialog({ entity, onClose }: AuditHistoryDialogProps)
     >
       {error && <Notice tone="error">{error}</Notice>}
       {loading && !data && <Spinner />}
-      {data && <AuditTimeline entries={data.content} />}
+      {data && data.totalElements > data.content.length && (
+        <Notice tone="info">
+          Angezeigt werden die neuesten {data.content.length} von {data.totalElements} Einträgen.
+        </Notice>
+      )}
+      {data && <AuditTimeline entries={data.content} showEntity={isCustomer} />}
     </Modal>
   )
 }

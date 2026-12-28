@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audit-trail/customers/{customerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findForCustomer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/demo-accounts": {
         parameters: {
             query?: never;
@@ -303,7 +319,7 @@ export interface components {
             id: string;
             /** Format: date-time */
             occurredAt: string;
-            requestId: string;
+            requestId: string | null;
             summary: string;
         };
         /** @description Eine paginierte Übersicht von Schadenfällen */
@@ -444,6 +460,18 @@ export interface components {
             roles: string[];
             username: string;
         };
+        CustomerHistoryEntry: {
+            action: string;
+            actor: string;
+            entityId: string;
+            entityType: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            requestId: string | null;
+            summary: string;
+        };
         CustomerResponse: {
             active: boolean;
             customerNumber: string;
@@ -469,6 +497,24 @@ export interface components {
         };
         PageAuditEntryResponse: {
             content: components["schemas"]["AuditEntryResponse"][];
+            empty: boolean;
+            first: boolean;
+            last: boolean;
+            /** Format: int32 */
+            number: number;
+            /** Format: int32 */
+            numberOfElements: number;
+            pageable: components["schemas"]["PageableObject"];
+            /** Format: int32 */
+            size: number;
+            sort: components["schemas"]["SortObject"];
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        PageCustomerHistoryEntry: {
+            content: components["schemas"]["CustomerHistoryEntry"][];
             empty: boolean;
             first: boolean;
             last: boolean;
@@ -653,6 +699,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageAuditEntryResponse"];
+                };
+            };
+        };
+    };
+    findForCustomer: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageCustomerHistoryEntry"];
                 };
             };
         };

@@ -1,12 +1,15 @@
 package de.hunar.insurance.audit.application;
 
 import de.hunar.insurance.audit.AuditContext;
+import de.hunar.insurance.audit.AuditRecord;
 import de.hunar.insurance.audit.AuditTrailApi;
 import de.hunar.insurance.audit.domain.AuditEntry;
 import de.hunar.insurance.audit.domain.AuditEntryRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,6 +19,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.Collection;
 
 /**
  * Captures actor/request context and persists append-only audit entries.
@@ -79,5 +83,17 @@ public class AuditTrailService implements AuditTrailApi {
     @Transactional(readOnly = true)
     public Page<AuditEntry> findForEntity(String entityType, String entityId, Pageable pageable) {
         return repository.findByEntityTypeAndEntityIdOrderByOccurredAtDesc(entityType, entityId, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<AuditRecord> findHistory(Collection<String> entityIds, Pageable pageable) {
+        // The id breaks ties: UUIDv7 keeps entries of the same instant in insertion order.
+        Pageable newestFirst = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                Sort.by(Sort.Direction.DESC, "occurredAt", "id"));
+        return repository.findByEntityIdIn(entityIds, newestFirst)
+                .map(entry -> new AuditRecord(entry.getId(), entry.getOccurredAt(), entry.getActor(),
+                        entry.getAction(), entry.getEntityType(), entry.getEntityId(), entry.getRequestId(),
+                        entry.getSummary()));
     }
 }

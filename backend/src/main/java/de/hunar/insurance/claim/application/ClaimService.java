@@ -1,5 +1,6 @@
 package de.hunar.insurance.claim.application;
 
+import de.hunar.insurance.claim.ClaimApi;
 import de.hunar.insurance.claim.domain.Claim;
 import de.hunar.insurance.audit.AuditTrailApi;
 import de.hunar.insurance.claim.domain.ClaimRepository;
@@ -23,6 +24,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -40,7 +43,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 @Transactional
-public class ClaimService {
+public class ClaimService implements ClaimApi {
 
     private final ClaimRepository claimRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -228,5 +231,11 @@ public class ClaimService {
             throw new ResourceNotFoundException("Policy", policyId);
         }
         return policy;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> findClaimIdsByPolicies(Collection<UUID> policyIds) {
+        return claimRepository.findByPolicyIdIn(policyIds).stream().map(Claim::getId).toList();
     }
 }

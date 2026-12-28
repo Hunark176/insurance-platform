@@ -55,4 +55,12 @@ public interface PolicyApi {
      * @throws org.springframework.transaction.IllegalTransactionStateException if no transaction is active
      */
     PolicySnapshot lockForClaimApproval(UUID policyId);
+
+    /**
+     * Lists the identifiers of all policies of a customer, whatever their status.
+     *
+     * @param customerId customer identifier
+     * @return policy identifiers; empty if the customer has none
+     */
+    List<UUID> findPolicyIdsByCustomer(UUID customerId);
 }

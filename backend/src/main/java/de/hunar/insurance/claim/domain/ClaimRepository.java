@@ -1,5 +1,6 @@
 package de.hunar.insurance.claim.domain;
 
+import java.util.Collection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -36,4 +37,6 @@ public interface ClaimRepository extends JpaRepository<Claim, UUID> {
     BigDecimal sumApprovedAmount(@Param("policyId") UUID policyId,
                                  @Param("from") LocalDate from,
                                  @Param("to") LocalDate to);
+
+    List<Claim> findByPolicyIdIn(Collection<UUID> policyIds);
 }

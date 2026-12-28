@@ -1,5 +1,6 @@
 package de.hunar.insurance.policy.domain;
 
+import java.util.List;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -22,4 +23,6 @@ public interface PolicyRepository extends JpaRepository<Policy, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Policy p where p.id = :id")
     Optional<Policy> findByIdForUpdate(@Param("id") UUID id);
+
+    List<Policy> findByCustomerId(UUID customerId);
 }

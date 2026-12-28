@@ -1,6 +1,9 @@
 package de.hunar.insurance.billing.application;
 
+import de.hunar.insurance.billing.BillingApi;
 import de.hunar.insurance.billing.domain.CreditNote;
+import de.hunar.insurance.billing.domain.Invoice;
+import de.hunar.insurance.billing.domain.InvoiceRepository;
 import de.hunar.insurance.billing.domain.Payout;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,7 +16,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.UUID;
 
 /**
@@ -22,8 +27,9 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class BillingService {
+public class BillingService implements BillingApi {
     private final PayoutRepository payoutRepository;
+    private final InvoiceRepository invoiceRepository;
     private final CreditNoteRepository creditNoteRepository;
     private final AuditTrailApi auditTrail;
 
@@ -69,5 +75,16 @@ public class BillingService {
         log.info("Payout status changed: payoutId={} claimId={} fromStatus={} toStatus={}",
                 id, paidPayout.getClaimId(), previousStatus, paidPayout.getStatus());
         return paidPayout;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> findDocumentIdsByPolicies(Collection<UUID> policyIds) {
+        return Stream.of(
+                        invoiceRepository.findByPolicyIdIn(policyIds).stream().map(Invoice::getId),
+                        payoutRepository.findByPolicyIdIn(policyIds).stream().map(Payout::getId),
+                        creditNoteRepository.findByPolicyIdIn(policyIds).stream().map(CreditNote::getId))
+                .flatMap(ids -> ids)
+                .toList();
     }
 }

@@ -60,6 +60,13 @@ class DemoDataResetIntegrationTest {
 
         assertThat(count("customers")).isEqualTo(50);
         assertThat(count("policies")).isEqualTo(65);
+        // Every demo record has a history, otherwise the audit trail of the demo is empty.
+        for (String table : new String[]{"customers", "products", "policies", "claims", "invoices",
+                "payouts", "credit_notes"}) {
+            assertThat(jdbcTemplate.queryForObject("select count(*) from " + table + " t where not exists "
+                    + "(select 1 from audit_entries a where a.entity_id = t.id::text and a.action = 'CREATED')",
+                    Integer.class)).as(table).isZero();
+        }
         assertThat(count("claims")).isPositive();
         assertThat(jdbcTemplate.queryForObject(
                 "select count(*) from customers where customer_number = 'VISITOR-1'", Integer.class)).isZero();
