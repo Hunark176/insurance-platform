@@ -1,5 +1,7 @@
 package de.hunar.insurance.audit.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.time.Instant;
 import java.util.UUID;
 
@@ -10,7 +12,7 @@ public record AuditEntryResponse(
         String action,
         String entityType,
         String entityId,
-        String requestId,
+        @Schema(types = {"string", "null"}) String requestId,
         String summary
 ) {
 }

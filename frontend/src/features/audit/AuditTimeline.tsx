@@ -1,6 +1,7 @@
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
-import type { AuditEntry } from '@/types/audit'
+import type { AuditEntry, CustomerHistoryPage } from '@/types/audit'
 import { formatDateTime } from '@/utils/formatters'
+import { shortId } from '@/utils/ids'
 import { parseAuditSummary } from './auditSummary'
 
 const ACTION_TONES: Record<string, BadgeTone> = {
@@ -13,7 +14,22 @@ const ACTION_LABELS: Record<string, string> = {
   STATUS_CHANGED: 'Status geändert',
 }
 
-export function AuditTimeline({ entries }: { entries: AuditEntry[] }) {
+const ENTITY_LABELS: Record<string, string> = {
+  CUSTOMER: 'Kunde',
+  POLICY: 'Police',
+  CLAIM: 'Schadenfall',
+  INVOICE: 'Rechnung',
+  PAYOUT: 'Auszahlung',
+  CREDIT_NOTE: 'Gutschrift',
+}
+
+interface AuditTimelineProps {
+  entries: AuditEntry[] | CustomerHistoryPage['content']
+  /** Names the record of each entry; needed when the history spans several records. */
+  showEntity?: boolean
+}
+
+export function AuditTimeline({ entries, showEntity = false }: AuditTimelineProps) {
   if (entries.length === 0) {
     return (
       <p className="px-6 py-10 text-center text-sm text-gray-500">
@@ -30,6 +46,11 @@ export function AuditTimeline({ entries }: { entries: AuditEntry[] }) {
             <Badge tone={ACTION_TONES[entry.action] ?? 'gray'}>
               {ACTION_LABELS[entry.action] ?? entry.action}
             </Badge>
+            {showEntity && (
+              <span className="text-sm font-semibold text-gray-900">
+                {ENTITY_LABELS[entry.entityType] ?? entry.entityType} #{shortId(entry.entityId)}
+              </span>
+            )}
             <span className="text-sm font-medium text-gray-900">{entry.actor}</span>
             <time dateTime={entry.occurredAt} className="text-xs text-gray-500">
               {formatDateTime(entry.occurredAt)}
@@ -43,7 +64,9 @@ export function AuditTimeline({ entries }: { entries: AuditEntry[] }) {
               </div>
             ))}
           </dl>
-          <p className="mt-0.5 font-mono text-xs text-gray-400">Request {entry.requestId}</p>
+          {entry.requestId && (
+            <p className="mt-0.5 font-mono text-xs text-gray-400">Request {entry.requestId}</p>
+          )}
         </li>
       ))}
     </ol>
