@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CustomerAccessPolicy {
     private static final Set<String> STAFF_AUTHORITIES =
-            Set.of("ROLE_" + Roles.CLERK, "ROLE_" + Roles.ADMIN);
+            Set.of(Roles.CLERK.authority(), Roles.ADMIN.authority());
 
     private final DemoUserProperties properties;
 

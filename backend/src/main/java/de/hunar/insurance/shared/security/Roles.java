@@ -1,10 +1,17 @@
 package de.hunar.insurance.shared.security;
 
-public final class Roles {
-    public static final String CUSTOMER = "CUSTOMER";
-    public static final String CLERK = "CLERK";
-    public static final String ADMIN = "ADMIN";
+/**
+ * Business roles of the application.
+ *
+ * <p>{@code @PreAuthorize} expressions are strings and use the constant names.</p>
+ */
+public enum Roles {
+    CUSTOMER,
+    CLERK,
+    ADMIN;
 
-    private Roles() {
+    /** Name of the Spring Security authority granted for this role. */
+    public String authority() {
+        return "ROLE_" + name();
     }
 }

@@ -64,7 +64,7 @@ public class AuthController {
             return List.of();
         }
         return properties.users().stream()
-                .map(user -> new DemoAccount(user.username(), user.password(), user.role()))
+                .map(user -> new DemoAccount(user.username(), user.password(), user.role().name()))
                 .toList();
     }
 

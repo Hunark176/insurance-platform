@@ -70,7 +70,7 @@ public class SecurityConfig {
         List<UserDetails> users = properties.users().stream()
                 .map(user -> User.withUsername(user.username())
                         .password(encoder.encode(user.password()))
-                        .roles(user.role())
+                        .roles(user.role().name())
                         .build())
                 .toList();
         return new InMemoryUserDetailsManager(users);
